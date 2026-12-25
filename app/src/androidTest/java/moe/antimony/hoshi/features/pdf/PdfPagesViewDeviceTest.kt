@@ -4,6 +4,7 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.PointF
+import android.graphics.RectF
 import android.os.Debug
 import android.os.SystemClock
 import android.view.InputDevice
@@ -18,6 +19,7 @@ import androidx.core.graphics.createBitmap
 import androidx.test.platform.app.InstrumentationRegistry
 import java.io.File
 import kotlin.math.hypot
+import kotlin.math.roundToInt
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -29,6 +31,7 @@ import moe.antimony.hoshi.features.pdf.reader.PdfPageTap
 import moe.antimony.hoshi.features.pdf.reader.PdfPagesListener
 import moe.antimony.hoshi.features.pdf.reader.PdfPagesView
 import moe.antimony.hoshi.features.pdf.text.PdfGlyphRef
+import moe.antimony.hoshi.features.pdf.text.PdfRect
 import moe.antimony.hoshi.features.pdf.text.PdfTextScanner
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -50,12 +53,14 @@ class PdfPagesViewDeviceTest {
     private val taps = mutableListOf<PdfPageTap?>()
     private val turned = mutableListOf<Int>()
     private var moves = 0
+    private val drawnWidths = java.util.concurrent.CopyOnWriteArrayList<Int>()
 
     @Before fun open() {
         instrumentation.context.assets.open("pdf/vertical.pdf").use { input -> file.outputStream().use(input::copyTo) }
         document = PdfDocumentFile.open(file)
         val sizes = List(document.pageCount) { checkNotNull(document.pageSize(it)) }
         renderer = PdfPageRenderer(scope, Dispatchers.IO.limitedParallelism(1)) { tile, bitmap, region ->
+            drawnWidths += tile.pageWidth
             replacement?.let {
                 bitmap.eraseColor(it)
                 true
@@ -251,6 +256,82 @@ class PdfPagesViewDeviceTest {
         assertEquals("What the first one opened is closed", before + 1, moves)
         settle()
         assertTrue(instrumentation.runOnMain { pages.isZoomed })
+    }
+
+    private val wholePage by lazy { checkNotNull(document.pageSize(0)).let { PdfRect(0f, 0f, it.width, it.height) } }
+
+    private fun page() = instrumentation.runOnMain { checkNotNull(pages.toView(0, wholePage)) }
+
+    private fun doubleTap(x: Float, y: Float) {
+        tap(x, y)
+        SystemClock.sleep(60)
+        tap(x, y)
+    }
+
+    private fun placesFor(millis: Long): List<RectF> = buildList {
+        val end = SystemClock.uptimeMillis() + millis
+        while (SystemClock.uptimeMillis() < end) {
+            add(page())
+            SystemClock.sleep(4)
+        }
+    }
+
+    @Test fun aDoubleTapZoomsGraduallyAndOnlyDrawsTheFinalSize() {
+        val x = pages.width / 2f
+        val y = pages.height / 2f
+        val fitted = page()
+        for (zoomingIn in listOf(true, false)) {
+            val start = page()
+            drawnWidths.clear()
+            doubleTap(x, y)
+            val places = placesFor(600)
+            settle()
+            val end = page()
+            val between = places.map { it.width() }.filter { it > minOf(start.width(), end.width()) + 1 && it < maxOf(start.width(), end.width()) - 1 }
+            assertTrue("${between.size} sizes on the way", between.distinct().size >= 8)
+            places.zipWithNext { a, b -> assertTrue(if (zoomingIn) b.width() >= a.width() else b.width() <= a.width()) }
+            places.forEach {
+                assertEquals((x - start.left) / start.width(), (x - it.left) / it.width(), 1.5f / it.width())
+                assertEquals((y - start.top) / start.height(), (y - it.top) / it.height(), 1.5f / it.height())
+            }
+            val expected = setOf(fitted.width().roundToInt(), end.width().roundToInt())
+            assertTrue("$drawnWidths, not $expected", drawnWidths.all { it in expected })
+        }
+        assertEquals(fitted, page())
+    }
+
+    @Test fun aTouchStopsAZoomWhereItIs() {
+        val x = pages.width / 2f
+        val y = pages.height / 2f
+        val fitted = page()
+        doubleTap(x, y)
+        SystemClock.sleep(130)
+        val touched = SystemClock.uptimeMillis()
+        event(touched, MotionEvent.ACTION_DOWN, x, y)
+        val stopped = page()
+        SystemClock.sleep(400)
+        assertEquals(stopped, page())
+        event(touched, MotionEvent.ACTION_UP, x, y)
+        settle()
+        assertEquals("Not a lookup", 1, taps.size)
+        assertEquals(stopped, page())
+        doubleTap(x, y)
+        settle()
+        if (page() != fitted) {
+            doubleTap(x, y)
+            settle()
+        }
+        assertEquals(fitted, page())
+    }
+
+    @Test fun withoutAnimationsADoubleTapZoomsAtOnce() {
+        instrumentation.runOnMainSync { pages.animate = false }
+        val fitted = page()
+        doubleTap(pages.width / 2f, pages.height / 2f)
+        val zoomed = page()
+        assertTrue(zoomed.width() > fitted.width() * 1.5f)
+        settle()
+        assertEquals(zoomed, page())
     }
 
     @Test fun aZoomedPageNeverShowsWhatIsBehindIt() {

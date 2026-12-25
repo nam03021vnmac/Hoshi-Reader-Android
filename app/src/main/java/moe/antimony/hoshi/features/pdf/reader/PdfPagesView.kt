@@ -354,7 +354,14 @@ internal class PdfPagesView(
     }
 
     private val gestures = GestureDetector(context, object : GestureDetector.SimpleOnGestureListener() {
+        private var doubleTapped = false
+
         override fun onDown(event: MotionEvent): Boolean {
+            // The second touch of a double tap gets here after onDoubleTap, and must not stop the zoom it started
+            if (doubleTapped) {
+                doubleTapped = false
+                return true
+            }
             suppressTap = !scroller.isFinished || animator?.isRunning == true
             holdMotion()
             val viewport = viewport ?: return true
@@ -372,6 +379,9 @@ internal class PdfPagesView(
         }
 
         override fun onDoubleTap(event: MotionEvent): Boolean {
+            doubleTapped = true
+            canTurnRight = false
+            canTurnLeft = false
             val viewport = viewport ?: return true
             listener?.onViewportMoved()
             moveCamera(viewport.doubleTapTarget(event.x.toDouble(), event.y.toDouble()))
