@@ -5,6 +5,13 @@ Release notes for v1.4.0 and earlier are in [CHANGELOG_ARCHIVE.md](CHANGELOG_ARC
 
 ## [Unreleased]
 
+### Added
+
+- Import PDF files from the file picker, a folder or another app's **Open with** menu, and find them on your shelves beside your EPUB books.
+- Read PDFs one page at a time or by continuous scrolling, turn pages right to left or left to right, and zoom in on a page.
+- Tap a word in a PDF with embedded text to look it up, listen to it and add it to Anki, including vertical Japanese text.
+- Choose part of any PDF page as the book's cover.
+
 ## [v1.6.0] - 2026-12-21
 
 ### Added

@@ -32,6 +32,8 @@ import moe.antimony.hoshi.features.display.appDisplaySettingsRepository
 import moe.antimony.hoshi.features.reader.ReaderSettingsRepository
 import moe.antimony.hoshi.features.reader.readerDisplaySettingsMigrationSource
 import moe.antimony.hoshi.features.reader.readerSettingsRepository
+import moe.antimony.hoshi.features.pdf.reader.PdfReaderSettingsRepository
+import moe.antimony.hoshi.features.pdf.reader.pdfReaderSettingsRepository
 import moe.antimony.hoshi.features.sasayaki.SasayakiSettingsRepository
 import moe.antimony.hoshi.features.sasayaki.sasayakiSettingsRepository
 import moe.antimony.hoshi.features.statistics.StatisticsSettingsRepository
@@ -168,6 +170,11 @@ internal object HoshiAppModule {
         @IoDispatcher ioDispatcher: CoroutineDispatcher,
     ): AnkiSettingsRepository =
         ProfileAnkiSettingsRepository(profileRepository, ioDispatcher)
+
+    @Provides
+    @Singleton
+    fun providePdfReaderSettingsRepository(@ApplicationContext context: Context): PdfReaderSettingsRepository =
+        context.pdfReaderSettingsRepository()
 
     @Provides
     @Singleton

@@ -61,6 +61,30 @@ class ReaderRouteStateHolderTest {
     }
 
     @Test
+    fun aPdfIsLeftToItsOwnReader() = runBlocking {
+        val files = Files.createTempDirectory("hoshi-pdf-route").toFile()
+        try {
+            val repository = BookRepository(files)
+            val root = repository.createBookDirectory("book")
+            val stored = BookMetadata(java.util.UUID.randomUUID().toString(), "Title", folder = root.name, lastAccess = 0.0, pdf = "book.pdf")
+            repository.saveMetadata(root, stored)
+            val parser = object : ReaderRouteEpubParser {
+                override fun parse(entry: BookEntry, cachedBookInfo: BookInfo?): EpubBook = error("Not an EPUB")
+            }
+
+            val state = ReaderRouteStateHolder(repository, parser).load(
+                stored.id,
+                prepareEpub = { error("Drive has no part in it") },
+                beforeBookmarkLoad = { error("Neither has sync") },
+            )
+
+            assertEquals(stored, (state as ReaderRouteLoadState.Pdf).entry.metadata)
+        } finally {
+            files.deleteRecursively()
+        }
+    }
+
+    @Test
     fun resumedRoutePreparesTheCurrentEpubBeforeParsing() = runBlocking {
         val files = Files.createTempDirectory("hoshi-resumed-epub").toFile()
         try {

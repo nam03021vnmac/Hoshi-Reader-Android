@@ -42,6 +42,8 @@ internal fun ReaderStatisticsSheet(
     progressDisplay: ReaderProgressDisplay = ReaderProgressDisplay.characters(),
     onToggleTracking: () -> Unit,
     onDismiss: () -> Unit,
+    /** Shown instead of the time to finish, for books whose length in characters isn't known. */
+    note: String? = null,
 ) {
     ReaderBottomPanel(onDismiss) {
         Column(
@@ -64,7 +66,12 @@ internal fun ReaderStatisticsSheet(
                     }
                 },
             )
-            Row(
+            if (note != null) {
+                Text(
+                    note, Modifier.padding(top = 6.dp, start = 4.dp, end = 4.dp),
+                    style = MaterialTheme.typography.bodySmall, color = hoshiSurfaces.muted,
+                )
+            } else Row(
                 modifier = Modifier.fillMaxWidth().padding(top = 6.dp).height(IntrinsicSize.Min),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {

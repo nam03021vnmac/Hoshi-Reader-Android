@@ -152,6 +152,8 @@ enum class ReaderMenuDestination {
     Statistics,
     Sasayaki,
     Tts,
+    PdfSettings,
+    PdfCover,
 }
 
 data class ReaderSasayakiBottomPlaybackControls(
@@ -343,12 +345,18 @@ fun readerBottomMenuVisualOrder(
     showStatistics: Boolean,
     showSasayaki: Boolean,
     showTts: Boolean = false,
+    isPdf: Boolean = false,
 ): List<ReaderMenuDestination> = buildList {
     if (showTts) add(ReaderMenuDestination.Tts)
     if (showSasayaki) add(ReaderMenuDestination.Sasayaki)
     if (showStatistics) add(ReaderMenuDestination.Statistics)
     add(ReaderMenuDestination.GoTo)
-    add(ReaderMenuDestination.ReadingSettings)
+    if (isPdf) {
+        add(ReaderMenuDestination.PdfCover)
+        add(ReaderMenuDestination.PdfSettings)
+    } else {
+        add(ReaderMenuDestination.ReadingSettings)
+    }
     add(ReaderMenuDestination.Display)
 }
 

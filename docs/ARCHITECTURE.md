@@ -23,6 +23,9 @@ Names without an extension are searchable types, not necessarily filenames.
 | Theme, E-ink, app surfaces | `features/display/`, `ui/theme/HoshiSurfaceRoles.kt`, `webview/HoshiWebView.kt` | Global display policy, native containers and WebView theme integration |
 | Manual list ordering | `ui/ReorderableLazyList.kt` | Long-press and handle gestures, insertion preview and edge scrolling for dictionary rows, audio source rows, shelf cards and books |
 | Books, import, sidecars | `epub/BookRepository.kt`, `epub/BookModels.kt`, `importing/` | SAF input, packed EPUB storage and iOS-compatible sidecar I/O |
+| PDF import, covers | `features/pdf/importing/PdfImporter.kt`, `features/pdf/importing/PdfCover.kt` | Streaming staging, validation, duplicate detection and page/region covers |
+| PDF text, tap lookup | `features/pdf/text/`, `features/pdf/engine/PdfDocumentFile.kt`, `app/src/main/cpp/pdf/` (repo root) | Text-layer models, embedded extraction, word scan, layer cache, recognizer seam and serialized PDFium access |
+| PDF reader | `features/pdf/reader/PdfReaderViewModel.kt`, `PdfReaderSession.kt`, `PdfPagesView.kt`, `PdfViewport.kt` | One session per open, page geometry, bounded rendering, progress and lookup |
 | EPUB parsing, search text, counts | `epub/EpubBookParser.kt`, `epub/ReaderTextFilter.kt`, `app/src/main/rust/hoshiepub/` (repo root) | Rust/UniFFI parser boundary and Kotlin reader models |
 | Bookshelf, covers | `features/bookshelf/`, `BookCoverThumbnailStore` | Shelf UI/repository and persistent cover derivatives |
 | Reading statistics | `epub/BookStatisticsStore.kt`, `features/statistics/` | Session transactions, archives, aggregation and dashboard state |
@@ -32,7 +35,7 @@ Names without an extension are searchable types, not necessarily filenames.
 | Reader commands and resources | `ReaderPaginationScripts.kt`, `ReaderScriptTemplate.kt`, `ReaderWebAssets.kt`, `ReaderWebResourceBridge.kt` in `features/reader/` | Typed commands, asset composition and safe resource loading |
 | Reader layout, paragraph mode, highlighting | Web `reader/` (ownership table below) | Mode runtimes and shared text/media semantics |
 | Selection, native handles, lookup context | `features/reader/ReaderSelectionBridge.kt`, Web `shared/selection*.js` | Selection state, source offsets and native menu integration |
-| Popup stack, history, geometry | `features/reader/ReaderLookupPopupBridge.kt`, Web `popup/reader-popup-host.js`, `popup/popup.js` | Shared iframe lookup host and native service bridge |
+| Popup stack, history, geometry | `features/reader/ReaderLookupPopupBridge.kt`, `features/reader/ReaderLookupPopupSession.kt` (shared by EPUB and PDF), Web `popup/reader-popup-host.js`, `popup/popup.js` | Shared iframe lookup host and native service bridge |
 | Dictionary import/query | `dictionary/DictionaryRepository.kt`, `dictionary/DictionaryNativeBridge.kt`, `dictionary/DictionaryLookupQueryService.kt` | Native session and repository boundary; algorithms live in the bridge submodule |
 | Dictionary UI, updates | `features/dictionary/`, `DictionaryMutationCoordinator` | Retained search session, profile configuration and serialized mutations |
 | External lookup, URL scheme | `features/dictionary/DictionaryDeepLinkRequest.kt`, `ProcessTextLookupActivity.kt`, `features/settings/ExternalLookupView.kt` | Build, copy, test and route lookup links, including optional profile selection |
@@ -397,6 +400,21 @@ Validation guidance and failure injection methods are in
   If publication fails, restore or remove the EPUB, cover, book info, bookmark
   and metadata according to their prior presence. Publish the directory hint only after
   sync registration. Moving the extraction into the reader cache is optional.
+- A PDF book stores its file name in metadata `pdf` (the iOS key) and leaves `epub`
+  null. Use `BookMetadata.isCloudPlaceholder`, never `epub == null`, to detect a
+  cloud-only book. A PDF is always local: it has no Drive or TTU record, and no
+  shelf, statistics, bookmark, completion or deletion hook may create one. New PDFs
+  live in a `"<title> (PDF)"` folder so their key cannot match a Drive book; a
+  remote book whose key matches a local PDF is skipped. Local backups include PDFs.
+- PDFium is not thread-safe. Every call goes through `PdfiumLock`, and a document
+  closes only after its rendering and text work ends. It keeps every image it has
+  read until the document closes, so `PdfDocumentFile` reopens the file after a
+  bounded number of pages. The binding's document handle is its own object, not an
+  `FPDF_DOCUMENT`; only page and text-page handles may go to `PdfiumNative`.
+- PDF text positions come from each character's origin and matrix, since PDFium's
+  character boxes and drawing order are unreliable for vertical text. Text layers use
+  displayed page space in points (after crop box and `/Rotate`, origin bottom-left).
+  Raise the layer version when extraction output changes so cached layers are rebuilt.
 - App startup calls `BookRepository.migrateCacheGroups` on IO independently
   of sync configuration. The scan shares the book storage and reserved-name
   migration locks. It repairs the group of app-owned regular files under

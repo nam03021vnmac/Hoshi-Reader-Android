@@ -35,6 +35,7 @@ import moe.antimony.hoshi.ui.HoshiAlertDialog
 import androidx.compose.material3.TextButton
 import moe.antimony.hoshi.ui.withErrorDetails
 import moe.antimony.hoshi.content.ContentLanguageProfile
+import moe.antimony.hoshi.features.pdf.reader.PdfReaderScreen
 import moe.antimony.hoshi.features.reader.ReaderLoadingPage
 import androidx.compose.runtime.movableContentOf
 import moe.antimony.hoshi.features.reader.ReaderSettings
@@ -149,11 +150,21 @@ internal fun ReaderRouteDestination(
             coverPath = state.loadState.bookCoverFile?.absolutePath,
             loadGeneration = state.loadGeneration,
         )
+        is ReaderRouteRenderState.Pdf -> ReaderBookCoverPublicationEvent.Ready(
+            bookId = state.entry.metadata.id,
+            coverPath = state.bookCoverFile?.absolutePath,
+            loadGeneration = 0,
+        )
     }
     LaunchedEffect(bookCoverPublicationEvent) {
-        val readyState = (routeState as? ReaderRouteRenderState.Ready)?.loadState
-        if (readyState != null && bookCoverPublicationCoordinator.shouldPublish(bookCoverPublicationEvent)) {
-            val result = bookCoverWallpaperViewModel.publishCurrentCover(readyState.bookCoverFile)
+        val isReady = bookCoverPublicationEvent is ReaderBookCoverPublicationEvent.Ready
+        val coverFile = when (val state = routeState) {
+            is ReaderRouteRenderState.Ready -> state.loadState.bookCoverFile
+            is ReaderRouteRenderState.Pdf -> state.bookCoverFile
+            else -> null
+        }
+        if (isReady && bookCoverPublicationCoordinator.shouldPublish(bookCoverPublicationEvent)) {
+            val result = bookCoverWallpaperViewModel.publishCurrentCover(coverFile)
             if (result.hasFailures) {
                 val message = when (bookCoverPublishFailureMessageRes(result)) {
                     R.string.book_cover_wallpaper_ireader_not_selected_error ->
@@ -162,7 +173,7 @@ internal fun ReaderRouteDestination(
                 }
                 operationError = bookCoverPublishFailureMessage(result, message)
             }
-        } else if (readyState == null) {
+        } else if (!isReady) {
             bookCoverPublicationCoordinator.shouldPublish(ReaderBookCoverPublicationEvent.NotReady)
         }
     }
@@ -236,6 +247,15 @@ internal fun ReaderRouteDestination(
             error = state.cause,
             onClose = onClose,
             modifier = modifier,
+        )
+        is ReaderRouteRenderState.Pdf -> PdfReaderScreen(
+            entry = state.entry,
+            readerSettings = readerSettings,
+            contentLanguageProfile = state.contentLanguageProfile,
+            onReaderKeyEventHandlerChange = onReaderKeyEventHandlerChange,
+            onClose = onClose,
+            loadingPage = loadingPage,
+            modifier = modifier.fillMaxSize(),
         )
         is ReaderRouteRenderState.Ready -> {
             val readyState = state.loadState
@@ -315,6 +335,12 @@ internal sealed interface ReaderRouteRenderState {
         val loadGeneration: Int = 0,
     ) : ReaderRouteRenderState
 
+    data class Pdf(
+        val entry: BookEntry,
+        val bookCoverFile: java.io.File?,
+        val contentLanguageProfile: ContentLanguageProfile,
+    ) : ReaderRouteRenderState
+
     data class Error(val cause: Throwable) : ReaderRouteRenderState
 }
 
@@ -366,6 +392,15 @@ internal suspend fun ReaderRouteLoadState.activateProfileAndPrepareRender(
                 clearLoadedProfile()
                 ReaderRouteRenderState.Error(error)
             }
+        }
+        is ReaderRouteLoadState.Pdf -> try {
+            beforeProfileActivation()
+            ReaderRouteRenderState.Pdf(entry, bookCoverFile, activateForBook(entry.metadata))
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (error: Exception) {
+            clearLoadedProfile()
+            ReaderRouteRenderState.Error(error)
         }
         is ReaderRouteLoadState.Error -> {
             clearLoadedProfile()
