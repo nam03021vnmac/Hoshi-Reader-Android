@@ -544,6 +544,17 @@ private fun PdfReader(
     val reservedBottom =
         if (readerBottomSafeProgressText(chrome, chromeSettings, focusMode = true, progressDisplay).isNotBlank()) bottomMetrics.bottomSafeAreaDp.dp else 0.dp
 
+    val topHeight = topPadding + readerTopChromeInfoHeight(chromeSettings.showTitle, readerShowsProgressInTopInfo(chromeSettings))
+    val bottomHeight = 16.dp + readerBottomChromeControlsHeight(chromeLayout, bottomMetrics, hasScrubber = false, settings.eInkMode) +
+        bottomMetrics.bottomPaddingDp.dp + bottomMetrics.bottomSafeAreaDp.dp
+    // The pages end above the bottom of the reader where something else has room of its own
+    val belowPages = with(density) { reservedBottom.roundToPx() } + WindowInsets.displayCutout.getBottom(density)
+    val chromeEdges = if (focusMode || choosingCover || settings.eInkMode) null else with(density) {
+        PdfChromeEdges(
+            (topHeight + CHROME_FADE_EXTENSION).roundToPx(), (bottomHeight + CHROME_FADE_EXTENSION).roundToPx() - belowPages, background.toArgb(),
+        )
+    }
+
     Box(modifier.background(background)) {
         BoxWithConstraints(
             Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom))
@@ -573,6 +584,7 @@ private fun PdfReader(
                     it.pages.underlineHighlight = settings.eInkMode
                     it.pages.highlightColor = if (settings.eInkMode) android.graphics.Color.BLACK else highlightColor.copy(alpha = 0.3f).toArgb()
                     it.pages.highlight = session.highlight
+                    it.pages.chromeEdges = chromeEdges
                 },
             )
             ReaderLookupPopupIframeSync(popupView, payloads, rootHighlight = null)
@@ -591,10 +603,7 @@ private fun PdfReader(
         if (!choosingCover) {
             // The page can have any color, so the controls stand on the reader's. It fades out like behind an EPUB's
             if (!focusMode) {
-                val topHeight = topPadding + readerTopChromeInfoHeight(chromeSettings.showTitle, readerShowsProgressInTopInfo(chromeSettings))
                 PdfChromeBackdrop(background, topHeight, atTop = true, settings.eInkMode, Modifier.align(Alignment.TopCenter))
-                val bottomHeight = 16.dp + readerBottomChromeControlsHeight(chromeLayout, bottomMetrics, hasScrubber = false, settings.eInkMode) +
-                    bottomMetrics.bottomPaddingDp.dp + bottomMetrics.bottomSafeAreaDp.dp
                 PdfChromeBackdrop(background, bottomHeight, atTop = false, settings.eInkMode, Modifier.align(Alignment.BottomCenter))
             }
             ReaderTopInfo(

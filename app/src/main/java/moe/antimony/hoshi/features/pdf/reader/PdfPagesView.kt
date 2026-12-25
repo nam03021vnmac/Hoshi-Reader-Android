@@ -10,6 +10,7 @@ import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.RectF
+import android.os.Build
 import android.view.GestureDetector
 import android.view.MotionEvent
 import android.view.ScaleGestureDetector
@@ -81,6 +82,16 @@ internal class PdfPagesView(
     private var glide: Glide? = null
     private var scaling = false
     private var suppressTap = false
+    private val chromeBlur = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) PdfChromeBlur(resources.displayMetrics.density) else null
+
+    /** The pages are blurred behind controls. Before Android 12 they stay sharp. */
+    var chromeEdges: PdfChromeEdges? = null
+        set(value) {
+            if (field == value) return
+            field = value
+            if (value == null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) chromeBlur?.release()
+            invalidate()
+        }
     private var turning = false
     // Set when a drag starts with the page already at that edge, so panning a zoomed page doesn't turn it
     private var canTurnRight = false
@@ -176,6 +187,15 @@ internal class PdfPagesView(
         val visible = viewport.visiblePages()
         // While zooming the images on hand are stretched. After a double tap the right ones are drawn meanwhile
         if (glide == null && (!scaling && animator?.isRunning != true || renderer.isIdle)) renderer.want(wantedTiles(viewport, visible))
+        val edges = chromeEdges
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && chromeBlur != null && edges != null && canvas.isHardwareAccelerated) {
+            chromeBlur.draw(canvas, width, height, edges) { drawPages(it, viewport, visible) }
+        } else {
+            drawPages(canvas, viewport, visible)
+        }
+    }
+
+    private fun drawPages(canvas: Canvas, viewport: PdfViewport, visible: List<PdfPlacedPage>) {
         visible.forEach { drawPage(canvas, viewport, it) }
         highlight?.let { highlight ->
             visible.firstOrNull { it.index == highlight.page }?.let { placed -> drawHighlight(canvas, placed, highlight.rects) }

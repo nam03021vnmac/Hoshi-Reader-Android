@@ -435,6 +435,9 @@ Validation guidance and failure injection methods are in
   model states into the provider's configuration. It only offers a download and never
   starts one. Leaving the app stops prefetching and whole-book recognition, and closing
   the reader releases the engine after the provider has ended.
+- Behind visible controls `PdfChromeBackdrop` and `PdfChromeBlur` repeat the EPUB edge
+  fade and blur of `reader.css`, so change them together. Before Android 12 only the
+  fade is drawn, and E-ink mode has a solid background.
 - `PdfReaderUpscaling` draws the pages `PageUpscaler` has ready in place of the original,
   which stays on screen until then. Recognition always reads the original. While the
   current page is upscaled, only it and tapped pages are recognized, and recognizing
