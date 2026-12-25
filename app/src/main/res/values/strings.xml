@@ -1470,4 +1470,159 @@
     <string name="reader_count_words" comment="Reader progress count unit">Words</string>
     <string name="reader_count_pages" comment="Reader progress count unit">Pages</string>
     <string name="reader_page_measurement_failed">Could not calculate reader pages</string>
+    <string name="downloads_channel" comment="Notification channel for file downloads.">Downloads</string>
+    <string name="abs_title" comment="Audiobookshelf: title.">Audiobookshelf</string>
+    <string name="abs_sign_in_description" comment="Audiobookshelf: sign in description.">Download books, audiobooks and subtitles from your own Audiobookshelf server.</string>
+    <string name="abs_server_url" comment="Audiobookshelf: server url.">Server URL</string>
+    <string name="abs_server_url_hint" comment="Audiobookshelf: server url hint.">http://192.168.1.2:13378</string>
+    <string name="abs_username" comment="Audiobookshelf: username.">Username</string>
+    <string name="abs_password" comment="Audiobookshelf: password.">Password</string>
+    <string name="abs_connecting" comment="Audiobookshelf: connecting.">Connecting…</string>
+    <string name="abs_server" comment="Audiobookshelf: server.">Server</string>
+    <string name="abs_user" comment="Audiobookshelf: user.">User</string>
+    <string name="abs_role" comment="Audiobookshelf: role.">Role</string>
+    <string name="abs_role_root" comment="Audiobookshelf: role root.">Root</string>
+    <string name="abs_role_admin" comment="Audiobookshelf: role admin.">Admin</string>
+    <string name="abs_role_user" comment="Audiobookshelf: role user.">User</string>
+    <string name="abs_role_guest" comment="Audiobookshelf: role guest.">Guest</string>
+    <string name="abs_book_libraries" comment="Audiobookshelf: book libraries.">Book libraries</string>
+    <string name="abs_permission_download" comment="Audiobookshelf: permission download.">Download permission</string>
+    <string name="abs_permission_upload" comment="Audiobookshelf: permission upload.">Upload permission</string>
+    <string name="abs_allowed" comment="Audiobookshelf: allowed.">Allowed</string>
+    <string name="abs_not_allowed" comment="Audiobookshelf: not allowed.">Not allowed</string>
+    <string name="abs_not_admin_help" comment="Audiobookshelf: not admin help.">Uploaded subtitles appear on the server after its next library scan. Only an admin account can rescan a book right away.</string>
+    <string name="abs_sign_out_title" comment="Audiobookshelf: sign out title.">Sign out of Audiobookshelf?</string>
+    <string name="abs_sign_out_message" comment="Audiobookshelf: sign out message.">Downloaded books stay on this device.</string>
+    <string name="abs_error_invalid_url" comment="Audiobookshelf: error invalid url.">Enter a valid server URL.</string>
+    <string name="abs_error_insecure" comment="Audiobookshelf: error insecure.">Plain HTTP is only allowed for servers on your local network. Use HTTPS for this address.</string>
+    <string name="abs_error_not_abs" comment="Audiobookshelf: error not abs.">This doesn’t look like an Audiobookshelf server.</string>
+    <string name="abs_error_not_initialized" comment="Audiobookshelf: error not initialized.">This Audiobookshelf server hasn’t been set up yet.</string>
+    <string name="abs_error_local_login_disabled" comment="Audiobookshelf: error local login disabled.">This server doesn’t allow signing in with a username and password.</string>
+    <string name="abs_error_credentials" comment="Audiobookshelf: error credentials.">Wrong username or password.</string>
+    <string name="abs_error_not_signed_in" comment="Audiobookshelf: error not signed in.">Sign in to Audiobookshelf first.</string>
+    <string name="abs_error_session_expired" comment="Audiobookshelf: error session expired.">Your Audiobookshelf session expired. Sign in again.</string>
+    <string name="abs_error_token_storage" comment="Audiobookshelf: error token storage.">Couldn’t store the sign-in securely on this device.</string>
+    <string name="abs_error_invalid_response" comment="Audiobookshelf: error invalid response.">Audiobookshelf sent an answer the app can’t read.</string>
+    <string name="abs_error_redirected" comment="Audiobookshelf: error redirected.">The server redirected to another address. Enter that address as the server URL.</string>
+    <string name="abs_error_unreachable" comment="Audiobookshelf: error unreachable.">Couldn’t reach the server. Check that this device is on the same network and that the server is running.</string>
+    <string name="abs_error_http_format" comment="Audiobookshelf: error http.">The server answered with error %1$d.</string>
+    <string name="abs_error_accel_redirect" comment="Audiobookshelf: error accel redirect.">The server leaves file downloads to its web proxy (USE_X_ACCEL), which the app can’t use. Turn that off on the server.</string>
+    <string name="abs_error_download_forbidden" comment="Audiobookshelf: error download forbidden.">Your Audiobookshelf account isn’t allowed to download files.</string>
+    <string name="abs_error_file_gone" comment="Audiobookshelf: error file gone.">The file is no longer on the server. Go back and open the book again.</string>
+    <string name="abs_error_no_space_format" comment="Audiobookshelf: error no space.">Not enough free space. This file still needs %1$d MB, plus 200 MB to spare.</string>
+    <string name="abs_error_failed" comment="Audiobookshelf: error failed.">Something went wrong.</string>
+    <string name="abs_error_interrupted" comment="Audiobookshelf: error interrupted.">The download was interrupted. Retry to continue where it stopped.</string>
+    <string name="abs_error_other_server" comment="Audiobookshelf: error other server.">This book is linked to a different Audiobookshelf server.</string>
+    <string name="abs_error_not_epub" comment="Audiobookshelf: error not epub.">The server sent a file that isn’t an EPUB.</string>
+    <string name="abs_error_linked_elsewhere" comment="Audiobookshelf: error linked elsewhere.">A book with this title is already linked to another Audiobookshelf item.</string>
+    <string name="abs_error_book_missing" comment="Audiobookshelf: error book missing.">The book is no longer in your library.</string>
+    <string name="abs_error_no_file" comment="Audiobookshelf: error no file.">The server has no file to download.</string>
+    <string name="abs_error_transcribing" comment="Audiobookshelf: error transcribing.">This book is being transcribed. Try again when that is finished.</string>
+    <string name="abs_nothing_missing" comment="Audiobookshelf: nothing missing.">Nothing is missing. The book already has the audio and subtitles this item offers.</string>
+    <string name="abs_error_upload_forbidden" comment="Audiobookshelf: error upload forbidden.">Your Audiobookshelf account isn’t allowed to upload here.</string>
+    <string name="abs_file_without_id" comment="Audiobookshelf: file without id.">The server sent no ID for this file. Rescan the book in Audiobookshelf, then try again.</string>
+    <string name="abs_ebook_supplementary" comment="Audiobookshelf: ebook supplementary.">The EPUB is a supplementary ebook. Make it the primary ebook in Audiobookshelf to download it.</string>
+    <string name="abs_ebook_unsupported_format" comment="Audiobookshelf: ebook unsupported.">%1$s isn’t supported, only EPUB.</string>
+    <string name="abs_audio_multiple_format" comment="Audiobookshelf: audio multiple.">Audiobooks split into several files (%1$d) aren’t supported.</string>
+    <string name="abs_audio_unsupported_format" comment="Audiobookshelf: audio unsupported.">%1$s audio can’t be played.</string>
+    <string name="abs_unknown_format" comment="Audiobookshelf: unknown.">This format</string>
+    <string name="abs_library_picker" comment="Audiobookshelf: library picker.">Libraries</string>
+    <string name="abs_no_libraries" comment="Audiobookshelf: no libraries.">This account has no book libraries.</string>
+    <string name="abs_tab_library" comment="Audiobookshelf: tab library.">Books</string>
+    <string name="abs_epub_only" comment="Audiobookshelf: epub only.">EPUB only</string>
+    <string name="abs_filter" comment="Audiobookshelf: filter.">Filter</string>
+    <string name="abs_filter_clear" comment="Audiobookshelf: filter clear.">Clear filter</string>
+    <string name="abs_filter_no_values" comment="Audiobookshelf: filter no values.">Nothing to choose from.</string>
+    <string name="abs_empty_filtered_books" comment="Audiobookshelf: empty filtered books.">No books match this filter.</string>
+    <string name="abs_empty_epub_books" comment="Audiobookshelf: empty epub books.">No EPUB books here.</string>
+    <string name="abs_empty_library" comment="Audiobookshelf: empty library.">No books here.</string>
+    <string name="abs_empty_filtered_series" comment="Audiobookshelf: empty filtered series.">No series match this filter.</string>
+    <string name="abs_empty_epub_series" comment="Audiobookshelf: empty epub series.">No series with EPUB books.</string>
+    <string name="abs_empty_series" comment="Audiobookshelf: empty series.">This library has no series.</string>
+    <string name="abs_series_downloaded_format" comment="Audiobookshelf: series downloaded.">Downloaded: %1$d</string>
+    <string name="abs_sort_title" comment="Audiobookshelf: sort title.">Title</string>
+    <string name="abs_sort_author_first_last" comment="Audiobookshelf: sort author first last.">Author (First Last)</string>
+    <string name="abs_sort_author_last_first" comment="Audiobookshelf: sort author last first.">Author (Last, First)</string>
+    <string name="abs_sort_published_year" comment="Audiobookshelf: sort published year.">Publish year</string>
+    <string name="abs_sort_added" comment="Audiobookshelf: sort added.">Date added</string>
+    <string name="abs_sort_size" comment="Audiobookshelf: sort size.">Size</string>
+    <string name="abs_sort_duration" comment="Audiobookshelf: sort duration.">Duration</string>
+    <string name="abs_sort_file_modified" comment="Audiobookshelf: sort file modified.">File modified</string>
+    <string name="abs_sort_progress" comment="Audiobookshelf: sort progress.">Progress updated</string>
+    <string name="abs_sort_random" comment="Audiobookshelf: sort random.">Random</string>
+    <string name="abs_sort_book_count" comment="Audiobookshelf: sort book count.">Number of books</string>
+    <string name="abs_sort_last_book_added" comment="Audiobookshelf: sort last book added.">Last book added</string>
+    <string name="abs_sort_last_book_updated" comment="Audiobookshelf: sort last book updated.">Last book updated</string>
+    <string name="abs_sort_total_duration" comment="Audiobookshelf: sort total duration.">Total duration</string>
+    <string name="abs_filter_genre" comment="Audiobookshelf: filter genre.">Genre</string>
+    <string name="abs_filter_tag" comment="Audiobookshelf: filter tag.">Tag</string>
+    <string name="abs_filter_author" comment="Audiobookshelf: filter author.">Author</string>
+    <string name="abs_filter_narrator" comment="Audiobookshelf: filter narrator.">Narrator</string>
+    <string name="abs_filter_publisher" comment="Audiobookshelf: filter publisher.">Publisher</string>
+    <string name="abs_filter_decade" comment="Audiobookshelf: filter decade.">Published decade</string>
+    <string name="abs_filter_decade_format" comment="Audiobookshelf: filter decade.">%1$ss</string>
+    <string name="abs_filter_tracks" comment="Audiobookshelf: filter tracks.">Audio tracks</string>
+    <string name="abs_filter_ebooks" comment="Audiobookshelf: filter ebooks.">Ebooks</string>
+    <string name="abs_filter_missing" comment="Audiobookshelf: filter missing.">Missing details</string>
+    <string name="abs_filter_abridged" comment="Audiobookshelf: filter abridged.">Abridged</string>
+    <string name="abs_filter_explicit" comment="Audiobookshelf: filter explicit.">Explicit</string>
+    <string name="abs_filter_issues" comment="Audiobookshelf: filter issues.">Issues</string>
+    <string name="abs_filter_finished" comment="Audiobookshelf: filter finished.">Finished</string>
+    <string name="abs_filter_in_progress" comment="Audiobookshelf: filter in progress.">In progress</string>
+    <string name="abs_filter_not_started" comment="Audiobookshelf: filter not started.">Not started</string>
+    <string name="abs_filter_not_finished" comment="Audiobookshelf: filter not finished.">Not finished</string>
+    <string name="abs_filter_no_tracks" comment="Audiobookshelf: filter no tracks.">No tracks</string>
+    <string name="abs_filter_single_track" comment="Audiobookshelf: filter single track.">Single track</string>
+    <string name="abs_filter_multiple_tracks" comment="Audiobookshelf: filter multiple tracks.">Multiple tracks</string>
+    <string name="abs_filter_has_ebook" comment="Audiobookshelf: filter has ebook.">Has an ebook</string>
+    <string name="abs_filter_no_ebook" comment="Audiobookshelf: filter no ebook.">No ebook</string>
+    <string name="abs_filter_has_supplementary" comment="Audiobookshelf: filter has supplementary.">Has a supplementary ebook</string>
+    <string name="abs_filter_no_supplementary" comment="Audiobookshelf: filter no supplementary.">No supplementary ebook</string>
+    <string name="abs_filter_chapters" comment="Audiobookshelf: filter chapters.">Chapters</string>
+    <string name="abs_filter_cover" comment="Audiobookshelf: filter cover.">Cover</string>
+    <string name="abs_filter_description" comment="Audiobookshelf: filter description.">Description</string>
+    <string name="abs_filter_subtitle" comment="Audiobookshelf: filter subtitle.">Subtitle</string>
+    <string name="abs_files" comment="Audiobookshelf: files.">Files</string>
+    <string name="abs_ebook" comment="Audiobookshelf: ebook.">Ebook</string>
+    <string name="abs_audio" comment="Audiobookshelf: audio.">Audio</string>
+    <string name="abs_downloaded" comment="Audiobookshelf: downloaded.">Downloaded</string>
+    <string name="abs_matched" comment="Audiobookshelf: matched.">Matched</string>
+    <string name="abs_available" comment="Audiobookshelf: available.">Available</string>
+    <string name="abs_unsupported" comment="Audiobookshelf: unsupported.">Not supported</string>
+    <string name="abs_not_on_server" comment="Audiobookshelf: not on server.">Not on server</string>
+    <string name="abs_more_files_format" comment="Audiobookshelf: more files.">%1$s (+%2$d)</string>
+    <string name="abs_narrated_by_format" comment="Audiobookshelf: narrated by.">Narrated by %1$s</string>
+    <string name="abs_no_epub" comment="Audiobookshelf: no epub.">This item has no EPUB, so it can’t be added to your library.</string>
+    <string name="abs_get_missing" comment="Audiobookshelf: get missing.">Get missing files</string>
+    <string name="abs_open_book" comment="Audiobookshelf: open book.">Open book</string>
+    <string name="abs_step_waiting" comment="Audiobookshelf: step waiting.">Waiting</string>
+    <string name="abs_step_downloading" comment="Audiobookshelf: step downloading.">Downloading</string>
+    <string name="abs_step_matching" comment="Audiobookshelf: step matching.">Matching</string>
+    <string name="abs_step_failed" comment="Audiobookshelf: step failed.">Failed</string>
+    <string name="abs_cancel_keeps_book" comment="Audiobookshelf: cancel keeps book.">Canceling keeps what is already in your library.</string>
+    <string name="abs_cancel_download" comment="Audiobookshelf: cancel download.">Cancel download</string>
+    <string name="abs_dismiss" comment="Audiobookshelf: dismiss.">Dismiss</string>
+    <string name="abs_replace_match" comment="Audiobookshelf: replace match.">This book already has a match. Replace it with the server’s subtitles?</string>
+    <string name="abs_replace" comment="Audiobookshelf: replace.">Replace</string>
+    <string name="abs_keep_match" comment="Audiobookshelf: keep match.">Keep</string>
+    <string name="abs_upload" comment="Audiobookshelf: upload.">Upload to Audiobookshelf</string>
+    <string name="abs_uploading" comment="Audiobookshelf: uploading.">Uploading…</string>
+    <string name="abs_upload_replace_title" comment="Audiobookshelf: upload replace title.">Replace subtitles on the server?</string>
+    <string name="abs_upload_exists_format" comment="Audiobookshelf: upload exists.">“%1$s” is already on the server. Uploading replaces it.</string>
+    <string name="abs_upload_ready_format" comment="Audiobookshelf: upload ready.">Saves “%1$s” in this book’s folder on the server.</string>
+    <string name="abs_upload_listed" comment="Audiobookshelf: upload listed.">Uploaded. The server lists the file.</string>
+    <string name="abs_upload_pending_scan" comment="Audiobookshelf: upload pending scan.">Uploaded. The file appears after the next library scan.</string>
+    <string name="abs_upload_unconfirmed" comment="Audiobookshelf: upload unconfirmed.">Uploaded, but the app couldn’t confirm that the server lists it.</string>
+    <string name="abs_upload_not_linked" comment="Audiobookshelf: upload not linked.">This book isn’t linked to an Audiobookshelf item.</string>
+    <string name="abs_upload_no_subtitles" comment="Audiobookshelf: upload no subtitles.">The current match has no subtitles to upload.</string>
+    <string name="abs_upload_item_gone" comment="Audiobookshelf: upload item gone.">The linked item is no longer on the server.</string>
+    <string name="abs_upload_not_book" comment="Audiobookshelf: upload not book.">Only items in book libraries can hold subtitles.</string>
+    <string name="abs_upload_single_file" comment="Audiobookshelf: upload single file.">This item is a single file on the server, so it can’t hold extra files.</string>
+    <string name="abs_upload_no_folder" comment="Audiobookshelf: upload no folder.">This item has no folder on the server.</string>
+    <string name="abs_upload_too_deep_format" comment="Audiobookshelf: upload too deep.">This item’s folder has a depth of %1$d. Uploads only support Author/Series/Title.</string>
+    <string name="abs_upload_other_folder_format" comment="Audiobookshelf: upload other folder.">The server would upload to “%2$s” instead of the folder “%1$s”. Rename that folder on the server first.</string>
+    <plurals name="abs_series_books">
+        <item quantity="one">%d book</item>
+        <item quantity="other">%d books</item>
+    </plurals>
 </resources>

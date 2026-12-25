@@ -60,6 +60,7 @@ import moe.antimony.hoshi.R
 import moe.antimony.hoshi.epub.SasayakiMatchData
 import moe.antimony.hoshi.epub.SasayakiPlaybackData
 import moe.antimony.hoshi.epub.SasayakiVolumeGainRange
+import moe.antimony.hoshi.features.audiobookshelf.AbsUploadCard
 import moe.antimony.hoshi.features.reader.ReaderAudioPanelLayout
 import moe.antimony.hoshi.features.reader.ReaderAudioPlayerCard
 import moe.antimony.hoshi.features.reader.ReaderChapterListRow
@@ -502,6 +503,13 @@ private fun SasayakiResourcesTab(
                 }
                 SasayakiSubtitleExportControl(bookTitle, subtitleMatchData, subtitleExportViewModel)
             }
+        }
+        if (matchDependencies != null && subtitleMatchData != null) {
+            AbsUploadCard(
+                bookRoot = matchDependencies.bookEntry.root,
+                match = subtitleMatchData,
+                enabled = !isImporting && !subtitleMatching && !transcriptionState.controlsLocked,
+            )
         }
         SasayakiMatchModeControl(
             selected = transcriptionState.mode,

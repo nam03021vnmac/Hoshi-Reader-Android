@@ -96,6 +96,12 @@ class SasayakiPlaybackPersistenceState(
         save()
     }
 
+    /** Audio that arrived for the current position; nothing else changes. */
+    fun attachAudio(fileName: String) {
+        playback = playback.copy(audioUri = null, audioFileName = fileName)
+        save()
+    }
+
     fun clearAudioMetadata() {
         playback = playback.copy(
             lastPosition = 0.0,

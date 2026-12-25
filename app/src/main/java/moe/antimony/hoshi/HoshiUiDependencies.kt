@@ -11,6 +11,7 @@ import moe.antimony.hoshi.epub.EpubBookParser
 import moe.antimony.hoshi.features.audio.AudioSettingsRepository
 import moe.antimony.hoshi.features.audio.AudioRequestHandler
 import moe.antimony.hoshi.features.audio.LocalAudioRepository
+import moe.antimony.hoshi.features.audiobookshelf.AbsDownloadManager
 import moe.antimony.hoshi.features.backup.HoshiBackupRepository
 import moe.antimony.hoshi.features.dictionary.DictionarySettingsRepository
 import moe.antimony.hoshi.features.reader.ReaderBookDocumentCache
@@ -66,6 +67,7 @@ internal class HoshiUiDependencies @Inject constructor(
     private val updateSchedulerProvider: Lazy<UpdateScheduler>,
     private val profileRepositoryProvider: Lazy<ProfileRepository>,
     private val profileActivationServiceProvider: Lazy<ProfileActivationService>,
+    private val absDownloadManagerProvider: Lazy<AbsDownloadManager>,
 ) {
     val appScope: CoroutineScope get() = appScopeProvider.get()
     val bookRepository: BookRepository get() = bookRepositoryProvider.get()
@@ -97,6 +99,7 @@ internal class HoshiUiDependencies @Inject constructor(
     val updateScheduler: UpdateScheduler get() = updateSchedulerProvider.get()
     val profileRepository: ProfileRepository get() = profileRepositoryProvider.get()
     val profileActivationService: ProfileActivationService get() = profileActivationServiceProvider.get()
+    val absDownloadManager: AbsDownloadManager get() = absDownloadManagerProvider.get()
 }
 
 internal val LocalHoshiUiDependencies = staticCompositionLocalOf<HoshiUiDependencies> {

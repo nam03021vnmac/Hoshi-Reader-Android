@@ -42,6 +42,20 @@ sealed interface AppRoute : NavKey {
     data object SyncQueueRoute : AppRoute
 
     @Serializable
+    data object AudiobookshelfRoute : AppRoute
+
+    @Serializable
+    data class AudiobookshelfSeriesRoute(
+        val libraryId: String,
+        val seriesId: String,
+        val name: String,
+        val epubOnly: Boolean,
+    ) : AppRoute
+
+    @Serializable
+    data class AudiobookshelfItemRoute(val itemId: String, val title: String) : AppRoute
+
+    @Serializable
     data class AnkiCardFormatRoute(
         val formatId: String,
     ) : AppRoute

@@ -39,6 +39,7 @@ import moe.antimony.hoshi.epub.ReadingStatistics
 import moe.antimony.hoshi.epub.EpubBookParser
 import moe.antimony.hoshi.epub.MAX_PATH_COMPONENT_UTF8_BYTES
 import moe.antimony.hoshi.epub.fitUtf8PathComponent
+import moe.antimony.hoshi.features.audiobookshelf.AbsLink
 import moe.antimony.hoshi.features.sync.TtuBookDataConverter
 import moe.antimony.hoshi.features.sync.SyncStorage
 import moe.antimony.hoshi.features.sync.TtuProgress
@@ -232,7 +233,8 @@ class HoshiBackupRepository @Inject constructor(
 
     private fun exportBooksFolder(zip: ZipOutputStream) {
         val root = filesDir.resolve(BackupTarget.Books.folderName)
-        if (root.isDirectory) zip.writeFolderContents(root)
+        // Audio from Audiobookshelf can be fetched again; "Get missing files" does so after a restore.
+        if (root.isDirectory) zip.writeFolderContents(root) { !AbsLink.isDownloadedAudio(it) }
         val series = filesDir.resolve(SERIES_LIBRARY_PATH)
         if (series.isFile) {
             // Older readers unpack this flat archive directly into Books. Keep the extra

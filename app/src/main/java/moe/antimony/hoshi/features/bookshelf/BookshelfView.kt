@@ -160,6 +160,7 @@ import moe.antimony.hoshi.epub.BookEntry
 import moe.antimony.hoshi.epub.BookEpubFile
 import moe.antimony.hoshi.epub.BookShelf
 import moe.antimony.hoshi.epub.BookReadingState
+import moe.antimony.hoshi.features.audiobookshelf.AbsDownloadJob
 import moe.antimony.hoshi.features.reader.ReaderSettings
 import moe.antimony.hoshi.features.sasayaki.SasayakiSettings
 import moe.antimony.hoshi.features.settings.SettingsLoadState
@@ -207,6 +208,16 @@ internal fun BookshelfViewModel.collectBookshelfState(
     }.collectAsStateWithLifecycle(initialValue = initialState)
 }
 
+/** Audiobookshelf downloads of a book that is already on the shelf show on its cover. */
+internal fun BookshelfUiState.withAbsDownloads(jobs: Collection<AbsDownloadJob>): BookshelfUiState {
+    val progress = jobs.filter { it.runnable && it.folder != null }.associate { it.folder to it.progress.toDouble() }
+    if (progress.isEmpty()) return this
+    return copy(
+        remoteImportProgressById = remoteImportProgressById +
+            bookEntries.mapNotNull { entry -> progress[entry.root.name]?.let { entry.metadata.id to it } },
+    )
+}
+
 @OptIn(ExperimentalFoundationApi::class, ExperimentalMaterial3Api::class)
 @Composable
 internal fun BookshelfView(
@@ -220,6 +231,7 @@ internal fun BookshelfView(
     pendingImportUri: Uri? = null,
     onPendingImportConsumed: () -> Unit = {},
     onOpenReader: (String, Boolean) -> Unit,
+    onOpenAudiobookshelf: () -> Unit,
     layoutSpec: MainShellLayoutSpec,
 ) {
     val context = LocalContext.current
@@ -229,6 +241,7 @@ internal fun BookshelfView(
     val syncAudio = (playback as? SettingsLoadState.Loaded)?.value?.let { it.enabled && it.syncEnabled }
     var driveAuthStatus by remember { mutableStateOf<DriveAuthStatus?>(null) }
     val uiState by booksViewModel.collectBookshelfState(onOpenReader)
+    val absJobs by appContainer.absDownloadManager.jobs.collectAsStateWithLifecycle()
     BooksSelectionMode { uiState.isSelecting }
     val contentLanguageProfile = profileState.effectiveContentLanguageProfile
     var contextMenuTarget by remember { mutableStateOf<BookContextMenuTarget?>(null) }
@@ -343,7 +356,7 @@ internal fun BookshelfView(
         modifier = modifier,
         snackbarHostState = snackbarHostState,
         layoutSpec = layoutSpec,
-        state = uiState,
+        state = uiState.withAbsDownloads(absJobs.values),
         onViewSettingsChange = booksViewModel::updateViewSettings,
         onStartSelecting = booksViewModel::startSelecting,
         onClearSelection = booksViewModel::clearSelection,
@@ -371,6 +384,7 @@ internal fun BookshelfView(
         onSetShelfBookOrder = booksViewModel::setShelfBookOrder,
         onImportFiles = ::launchBookImporter,
         onImportFolder = ::launchBookFolderImporter,
+        onOpenAudiobookshelf = onOpenAudiobookshelf,
         onOpenBook = booksViewModel::openBook,
         onRefreshRemoteBooks = booksViewModel::refreshRemoteBooks,
         onImportRemoteBook = { entry ->
@@ -853,6 +867,7 @@ internal fun BooksTab(
     onSetShelfBookOrder: (BookShelf, List<String>?) -> Unit,
     onImportFiles: (String?) -> Unit,
     onImportFolder: (String?) -> Unit,
+    onOpenAudiobookshelf: () -> Unit,
     onOpenBook: (BookEntry) -> Unit,
     onRefreshRemoteBooks: () -> Unit,
     onImportRemoteBook: (RemoteBookEntry) -> Unit,
@@ -1503,6 +1518,7 @@ internal fun BooksTab(
                         onExpandedChange = { addExpanded = it },
                         onImportFiles = { onImportFiles(openedSection?.shelfName) },
                         onImportFolder = { onImportFolder(openedSection?.shelfName) },
+                        onOpenAudiobookshelf = onOpenAudiobookshelf,
                         onCreateShelf = onCreateShelf.takeIf { state.hasLoadedBooks && openedSection == null },
                     )
                 }

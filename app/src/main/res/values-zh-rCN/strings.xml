@@ -1397,4 +1397,158 @@
     <string name="reader_count_words" comment="Reader progress count unit">词</string>
     <string name="reader_count_pages" comment="Reader progress count unit">页</string>
     <string name="reader_page_measurement_failed">无法计算阅读页数</string>
+    <string name="downloads_channel" comment="Notification channel for file downloads.">下载</string>
+    <string name="abs_title" comment="Audiobookshelf: title.">Audiobookshelf</string>
+    <string name="abs_sign_in_description" comment="Audiobookshelf: sign in description.">从你自己的 Audiobookshelf 服务器下载书籍、有声书和字幕。</string>
+    <string name="abs_server_url" comment="Audiobookshelf: server url.">服务器地址</string>
+    <string name="abs_server_url_hint" comment="Audiobookshelf: server url hint.">http://192.168.1.2:13378</string>
+    <string name="abs_username" comment="Audiobookshelf: username.">用户名</string>
+    <string name="abs_password" comment="Audiobookshelf: password.">密码</string>
+    <string name="abs_connecting" comment="Audiobookshelf: connecting.">正在连接…</string>
+    <string name="abs_server" comment="Audiobookshelf: server.">服务器</string>
+    <string name="abs_user" comment="Audiobookshelf: user.">用户</string>
+    <string name="abs_role" comment="Audiobookshelf: role.">角色</string>
+    <string name="abs_role_root" comment="Audiobookshelf: role root.">Root</string>
+    <string name="abs_role_admin" comment="Audiobookshelf: role admin.">管理员</string>
+    <string name="abs_role_user" comment="Audiobookshelf: role user.">普通用户</string>
+    <string name="abs_role_guest" comment="Audiobookshelf: role guest.">访客</string>
+    <string name="abs_book_libraries" comment="Audiobookshelf: book libraries.">书库数量</string>
+    <string name="abs_permission_download" comment="Audiobookshelf: permission download.">下载权限</string>
+    <string name="abs_permission_upload" comment="Audiobookshelf: permission upload.">上传权限</string>
+    <string name="abs_allowed" comment="Audiobookshelf: allowed.">允许</string>
+    <string name="abs_not_allowed" comment="Audiobookshelf: not allowed.">不允许</string>
+    <string name="abs_not_admin_help" comment="Audiobookshelf: not admin help.">上传的字幕会在服务器下次扫描书库后出现。只有管理员账号可以立即重新扫描单本书。</string>
+    <string name="abs_sign_out_title" comment="Audiobookshelf: sign out title.">退出 Audiobookshelf？</string>
+    <string name="abs_sign_out_message" comment="Audiobookshelf: sign out message.">已下载的书籍会保留在本设备上。</string>
+    <string name="abs_error_invalid_url" comment="Audiobookshelf: error invalid url.">请输入有效的服务器地址。</string>
+    <string name="abs_error_insecure" comment="Audiobookshelf: error insecure.">只有局域网内的服务器可以使用 HTTP。请为此地址使用 HTTPS。</string>
+    <string name="abs_error_not_abs" comment="Audiobookshelf: error not abs.">这似乎不是 Audiobookshelf 服务器。</string>
+    <string name="abs_error_not_initialized" comment="Audiobookshelf: error not initialized.">此 Audiobookshelf 服务器尚未完成初始设置。</string>
+    <string name="abs_error_local_login_disabled" comment="Audiobookshelf: error local login disabled.">此服务器不允许使用用户名和密码登录。</string>
+    <string name="abs_error_credentials" comment="Audiobookshelf: error credentials.">用户名或密码错误。</string>
+    <string name="abs_error_not_signed_in" comment="Audiobookshelf: error not signed in.">请先登录 Audiobookshelf。</string>
+    <string name="abs_error_session_expired" comment="Audiobookshelf: error session expired.">Audiobookshelf 登录已过期，请重新登录。</string>
+    <string name="abs_error_token_storage" comment="Audiobookshelf: error token storage.">无法在本设备上安全保存登录信息。</string>
+    <string name="abs_error_invalid_response" comment="Audiobookshelf: error invalid response.">Audiobookshelf 返回了无法识别的内容。</string>
+    <string name="abs_error_redirected" comment="Audiobookshelf: error redirected.">服务器重定向到了其他地址，请将该地址填写为服务器地址。</string>
+    <string name="abs_error_unreachable" comment="Audiobookshelf: error unreachable.">无法连接服务器。请确认本设备与服务器在同一网络，且服务器正在运行。</string>
+    <string name="abs_error_http_format" comment="Audiobookshelf: error http.">服务器返回错误 %1$d。</string>
+    <string name="abs_error_accel_redirect" comment="Audiobookshelf: error accel redirect.">服务器将文件下载交给了网页代理（USE_X_ACCEL），应用无法使用。请在服务器上关闭该选项。</string>
+    <string name="abs_error_download_forbidden" comment="Audiobookshelf: error download forbidden.">你的 Audiobookshelf 账号没有下载文件的权限。</string>
+    <string name="abs_error_file_gone" comment="Audiobookshelf: error file gone.">该文件已不在服务器上。请返回后重新打开此书。</string>
+    <string name="abs_error_no_space_format" comment="Audiobookshelf: error no space.">可用空间不足。此文件还需要 %1$d MB，并需另外保留 200 MB。</string>
+    <string name="abs_error_failed" comment="Audiobookshelf: error failed.">出现错误。</string>
+    <string name="abs_error_interrupted" comment="Audiobookshelf: error interrupted.">下载已中断。重试即可从中断处继续。</string>
+    <string name="abs_error_other_server" comment="Audiobookshelf: error other server.">此书关联的是另一台 Audiobookshelf 服务器。</string>
+    <string name="abs_error_not_epub" comment="Audiobookshelf: error not epub.">服务器发送的文件不是 EPUB。</string>
+    <string name="abs_error_linked_elsewhere" comment="Audiobookshelf: error linked elsewhere.">书库中同名的书已关联到另一个 Audiobookshelf 项目。</string>
+    <string name="abs_error_book_missing" comment="Audiobookshelf: error book missing.">此书已不在书库中。</string>
+    <string name="abs_error_no_file" comment="Audiobookshelf: error no file.">服务器上没有可下载的文件。</string>
+    <string name="abs_error_transcribing" comment="Audiobookshelf: error transcribing.">此书正在转录，请在完成后重试。</string>
+    <string name="abs_nothing_missing" comment="Audiobookshelf: nothing missing.">没有缺少的文件。此书已有该项目提供的音频和字幕。</string>
+    <string name="abs_error_upload_forbidden" comment="Audiobookshelf: error upload forbidden.">你的 Audiobookshelf 账号没有上传权限。</string>
+    <string name="abs_file_without_id" comment="Audiobookshelf: file without id.">服务器没有提供此文件的 ID。请在 Audiobookshelf 中重新扫描此书后重试。</string>
+    <string name="abs_ebook_supplementary" comment="Audiobookshelf: ebook supplementary.">此 EPUB 是补充电子书。请在 Audiobookshelf 中将其设为主电子书后下载。</string>
+    <string name="abs_ebook_unsupported_format" comment="Audiobookshelf: ebook unsupported.">不支持 %1$s，仅支持 EPUB。</string>
+    <string name="abs_audio_multiple_format" comment="Audiobookshelf: audio multiple.">不支持由多个文件（%1$d 个）组成的有声书。</string>
+    <string name="abs_audio_unsupported_format" comment="Audiobookshelf: audio unsupported.">无法播放 %1$s 音频。</string>
+    <string name="abs_unknown_format" comment="Audiobookshelf: unknown.">此格式</string>
+    <string name="abs_library_picker" comment="Audiobookshelf: library picker.">书库</string>
+    <string name="abs_no_libraries" comment="Audiobookshelf: no libraries.">此账号没有图书类书库。</string>
+    <string name="abs_tab_library" comment="Audiobookshelf: tab library.">书籍</string>
+    <string name="abs_epub_only" comment="Audiobookshelf: epub only.">仅 EPUB</string>
+    <string name="abs_filter" comment="Audiobookshelf: filter.">筛选</string>
+    <string name="abs_filter_clear" comment="Audiobookshelf: filter clear.">清除筛选</string>
+    <string name="abs_filter_no_values" comment="Audiobookshelf: filter no values.">没有可选项。</string>
+    <string name="abs_empty_filtered_books" comment="Audiobookshelf: empty filtered books.">没有符合筛选条件的书籍。</string>
+    <string name="abs_empty_epub_books" comment="Audiobookshelf: empty epub books.">这里没有 EPUB 书籍。</string>
+    <string name="abs_empty_library" comment="Audiobookshelf: empty library.">这里没有书籍。</string>
+    <string name="abs_empty_filtered_series" comment="Audiobookshelf: empty filtered series.">没有符合筛选条件的系列。</string>
+    <string name="abs_empty_epub_series" comment="Audiobookshelf: empty epub series.">没有包含 EPUB 书籍的系列。</string>
+    <string name="abs_empty_series" comment="Audiobookshelf: empty series.">此书库没有系列。</string>
+    <string name="abs_series_downloaded_format" comment="Audiobookshelf: series downloaded.">已下载 %1$d 本</string>
+    <string name="abs_sort_title" comment="Audiobookshelf: sort title.">书名</string>
+    <string name="abs_sort_author_first_last" comment="Audiobookshelf: sort author first last.">作者（名 姓）</string>
+    <string name="abs_sort_author_last_first" comment="Audiobookshelf: sort author last first.">作者（姓, 名）</string>
+    <string name="abs_sort_published_year" comment="Audiobookshelf: sort published year.">出版年份</string>
+    <string name="abs_sort_added" comment="Audiobookshelf: sort added.">添加日期</string>
+    <string name="abs_sort_size" comment="Audiobookshelf: sort size.">大小</string>
+    <string name="abs_sort_duration" comment="Audiobookshelf: sort duration.">时长</string>
+    <string name="abs_sort_file_modified" comment="Audiobookshelf: sort file modified.">文件修改时间</string>
+    <string name="abs_sort_progress" comment="Audiobookshelf: sort progress.">进度更新时间</string>
+    <string name="abs_sort_random" comment="Audiobookshelf: sort random.">随机</string>
+    <string name="abs_sort_book_count" comment="Audiobookshelf: sort book count.">书籍数量</string>
+    <string name="abs_sort_last_book_added" comment="Audiobookshelf: sort last book added.">最近添加书籍</string>
+    <string name="abs_sort_last_book_updated" comment="Audiobookshelf: sort last book updated.">最近更新书籍</string>
+    <string name="abs_sort_total_duration" comment="Audiobookshelf: sort total duration.">总时长</string>
+    <string name="abs_filter_genre" comment="Audiobookshelf: filter genre.">类型</string>
+    <string name="abs_filter_tag" comment="Audiobookshelf: filter tag.">标签</string>
+    <string name="abs_filter_author" comment="Audiobookshelf: filter author.">作者</string>
+    <string name="abs_filter_narrator" comment="Audiobookshelf: filter narrator.">朗读者</string>
+    <string name="abs_filter_publisher" comment="Audiobookshelf: filter publisher.">出版社</string>
+    <string name="abs_filter_decade" comment="Audiobookshelf: filter decade.">出版年代</string>
+    <string name="abs_filter_decade_format" comment="Audiobookshelf: filter decade.">%1$s 年代</string>
+    <string name="abs_filter_tracks" comment="Audiobookshelf: filter tracks.">音轨</string>
+    <string name="abs_filter_ebooks" comment="Audiobookshelf: filter ebooks.">电子书</string>
+    <string name="abs_filter_missing" comment="Audiobookshelf: filter missing.">缺少信息</string>
+    <string name="abs_filter_abridged" comment="Audiobookshelf: filter abridged.">删节版</string>
+    <string name="abs_filter_explicit" comment="Audiobookshelf: filter explicit.">成人内容</string>
+    <string name="abs_filter_issues" comment="Audiobookshelf: filter issues.">有问题</string>
+    <string name="abs_filter_finished" comment="Audiobookshelf: filter finished.">已读完</string>
+    <string name="abs_filter_in_progress" comment="Audiobookshelf: filter in progress.">进行中</string>
+    <string name="abs_filter_not_started" comment="Audiobookshelf: filter not started.">未开始</string>
+    <string name="abs_filter_not_finished" comment="Audiobookshelf: filter not finished.">未读完</string>
+    <string name="abs_filter_no_tracks" comment="Audiobookshelf: filter no tracks.">无音轨</string>
+    <string name="abs_filter_single_track" comment="Audiobookshelf: filter single track.">单音轨</string>
+    <string name="abs_filter_multiple_tracks" comment="Audiobookshelf: filter multiple tracks.">多音轨</string>
+    <string name="abs_filter_has_ebook" comment="Audiobookshelf: filter has ebook.">有电子书</string>
+    <string name="abs_filter_no_ebook" comment="Audiobookshelf: filter no ebook.">无电子书</string>
+    <string name="abs_filter_has_supplementary" comment="Audiobookshelf: filter has supplementary.">有补充电子书</string>
+    <string name="abs_filter_no_supplementary" comment="Audiobookshelf: filter no supplementary.">无补充电子书</string>
+    <string name="abs_filter_chapters" comment="Audiobookshelf: filter chapters.">章节</string>
+    <string name="abs_filter_cover" comment="Audiobookshelf: filter cover.">封面</string>
+    <string name="abs_filter_description" comment="Audiobookshelf: filter description.">简介</string>
+    <string name="abs_filter_subtitle" comment="Audiobookshelf: filter subtitle.">副标题</string>
+    <string name="abs_files" comment="Audiobookshelf: files.">文件</string>
+    <string name="abs_ebook" comment="Audiobookshelf: ebook.">电子书</string>
+    <string name="abs_audio" comment="Audiobookshelf: audio.">音频</string>
+    <string name="abs_downloaded" comment="Audiobookshelf: downloaded.">已下载</string>
+    <string name="abs_matched" comment="Audiobookshelf: matched.">已匹配</string>
+    <string name="abs_available" comment="Audiobookshelf: available.">可下载</string>
+    <string name="abs_unsupported" comment="Audiobookshelf: unsupported.">不支持</string>
+    <string name="abs_not_on_server" comment="Audiobookshelf: not on server.">服务器上没有</string>
+    <string name="abs_more_files_format" comment="Audiobookshelf: more files.">%1$s（另有 %2$d 个）</string>
+    <string name="abs_narrated_by_format" comment="Audiobookshelf: narrated by.">朗读：%1$s</string>
+    <string name="abs_no_epub" comment="Audiobookshelf: no epub.">此项目没有 EPUB，无法加入书库。</string>
+    <string name="abs_get_missing" comment="Audiobookshelf: get missing.">获取缺少的文件</string>
+    <string name="abs_open_book" comment="Audiobookshelf: open book.">打开书籍</string>
+    <string name="abs_step_waiting" comment="Audiobookshelf: step waiting.">等待中</string>
+    <string name="abs_step_downloading" comment="Audiobookshelf: step downloading.">正在下载</string>
+    <string name="abs_step_matching" comment="Audiobookshelf: step matching.">正在匹配</string>
+    <string name="abs_step_failed" comment="Audiobookshelf: step failed.">失败</string>
+    <string name="abs_cancel_keeps_book" comment="Audiobookshelf: cancel keeps book.">取消后，已加入书库的内容会保留。</string>
+    <string name="abs_cancel_download" comment="Audiobookshelf: cancel download.">取消下载</string>
+    <string name="abs_dismiss" comment="Audiobookshelf: dismiss.">关闭</string>
+    <string name="abs_replace_match" comment="Audiobookshelf: replace match.">此书已有匹配结果。要用服务器上的字幕替换吗？</string>
+    <string name="abs_replace" comment="Audiobookshelf: replace.">替换</string>
+    <string name="abs_keep_match" comment="Audiobookshelf: keep match.">保留</string>
+    <string name="abs_upload" comment="Audiobookshelf: upload.">上传到 Audiobookshelf</string>
+    <string name="abs_uploading" comment="Audiobookshelf: uploading.">正在上传…</string>
+    <string name="abs_upload_replace_title" comment="Audiobookshelf: upload replace title.">替换服务器上的字幕？</string>
+    <string name="abs_upload_exists_format" comment="Audiobookshelf: upload exists.">服务器上已有“%1$s”，上传会将其替换。</string>
+    <string name="abs_upload_ready_format" comment="Audiobookshelf: upload ready.">将“%1$s”保存到服务器上此书的文件夹。</string>
+    <string name="abs_upload_listed" comment="Audiobookshelf: upload listed.">上传完成，服务器已列出该文件。</string>
+    <string name="abs_upload_pending_scan" comment="Audiobookshelf: upload pending scan.">上传完成，文件会在下次扫描书库后出现。</string>
+    <string name="abs_upload_unconfirmed" comment="Audiobookshelf: upload unconfirmed.">上传完成，但无法确认服务器已列出该文件。</string>
+    <string name="abs_upload_not_linked" comment="Audiobookshelf: upload not linked.">此书未关联 Audiobookshelf 项目。</string>
+    <string name="abs_upload_no_subtitles" comment="Audiobookshelf: upload no subtitles.">当前匹配结果没有可上传的字幕。</string>
+    <string name="abs_upload_item_gone" comment="Audiobookshelf: upload item gone.">关联的项目已不在服务器上。</string>
+    <string name="abs_upload_not_book" comment="Audiobookshelf: upload not book.">只有图书类书库中的项目可以存放字幕。</string>
+    <string name="abs_upload_single_file" comment="Audiobookshelf: upload single file.">此项目在服务器上是单个文件，无法存放其他文件。</string>
+    <string name="abs_upload_no_folder" comment="Audiobookshelf: upload no folder.">此项目在服务器上没有文件夹。</string>
+    <string name="abs_upload_too_deep_format" comment="Audiobookshelf: upload too deep.">此项目的文件夹有 %1$d 层，上传仅支持“作者/系列/书名”。</string>
+    <string name="abs_upload_other_folder_format" comment="Audiobookshelf: upload other folder.">服务器会上传到“%2$s”，而不是文件夹“%1$s”。请先在服务器上重命名该文件夹。</string>
+    <plurals name="abs_series_books">
+        <item quantity="other">%d 本书</item>
+    </plurals>
 </resources>

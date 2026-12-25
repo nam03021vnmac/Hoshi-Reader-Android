@@ -193,6 +193,11 @@ internal class SasayakiPlaybackServiceRuntime @Inject constructor(
         return controller
     }
 
+    /** Main thread. Does nothing when another book, or none, is loaded. */
+    fun attachDownloadedAudio(bookRoot: File, fileName: String) {
+        if (activeKey?.bookRoot == bookRoot.stableIdentity()) activeController?.attachDownloadedAudio(fileName)
+    }
+
     override fun detachReader() {
         readerAttachment.detach()
     }
