@@ -1,0 +1,65 @@
+#version 450
+#extension GL_EXT_shader_16bit_storage : require
+#extension GL_EXT_shader_explicit_arithmetic_types_float16 : require
+#extension GL_EXT_control_flow_attributes : require
+
+// A 3x3 convolution with biases and PReLU. Image layers hold four channels each. The result is
+// a pixel smaller on every side, and starts at the target's origin.
+//
+// Each invocation computes 2x2 pixels in two layers, so they share texture reads and weights.
+// On an Adreno 830 that was the fastest of nine shapes, from 1x1x16 to 4x4x1.
+
+layout(local_size_x = 8, local_size_y = 8) in;
+layout(constant_id = 0) const int INPUT_LAYERS = 16;
+
+layout(binding = 0) uniform mediump sampler2DArray source;
+layout(binding = 1, rgba16f) writeonly uniform mediump image2DArray target;
+layout(std430, binding = 2) readonly buffer Weights { f16vec4 weights[]; };
+
+layout(push_constant) uniform Constants {
+    ivec2 offset;
+    ivec2 size;
+    int kernels;
+    int biases;
+    int stride;
+};
+
+const int LAYERS = 2;
+const int KERNEL = 9 * 4;
+
+void main() {
+    ivec2 position = ivec2(gl_GlobalInvocationID.xy) * 2;
+    if (any(greaterThanEqual(position, size))) return;
+    int layer = int(gl_GlobalInvocationID.z) * LAYERS;
+
+    f16vec4 sums[4 * LAYERS];
+    [[unroll]] for (int l = 0; l < LAYERS; l++) {
+        [[unroll]] for (int pixel = 0; pixel < 4; pixel++) sums[pixel * LAYERS + l] = weights[biases + layer + l];
+    }
+
+    int kernel = kernels + layer * INPUT_LAYERS * KERNEL;
+    [[dont_unroll]] for (int inputLayer = 0; inputLayer < INPUT_LAYERS; inputLayer++, kernel += KERNEL) {
+        f16vec4 texels[16];
+        [[unroll]] for (int i = 0; i < 16; i++) {
+            texels[i] = f16vec4(texelFetch(source, ivec3(position + offset + ivec2(i & 3, i >> 2), inputLayer), 0));
+        }
+        [[unroll]] for (int l = 0; l < LAYERS; l++) [[unroll]] for (int k = 0; k < 9; k++) {
+            int column = kernel + l * INPUT_LAYERS * KERNEL + k * 4;
+            f16vec4 x = weights[column], y = weights[column + 1], z = weights[column + 2], w = weights[column + 3];
+            [[unroll]] for (int pixel = 0; pixel < 4; pixel++) {
+                f16vec4 texel = texels[(k / 3 + pixel / 2) * 4 + k % 3 + pixel % 2];
+                sums[pixel * LAYERS + l] += x * texel.x + y * texel.y + z * texel.z + w * texel.w;
+            }
+        }
+    }
+
+    int slopes = biases + imageSize(target).z + layer;
+    [[unroll]] for (int l = 0; l < LAYERS; l++) {
+        f16vec4 slope = weights[slopes + l];
+        [[unroll]] for (int pixel = 0; pixel < 4; pixel++) {
+            f16vec4 sum = sums[pixel * LAYERS + l];
+            ivec3 texel = ivec3(position + ivec2(pixel % 2, pixel / 2), layer + l);
+            imageStore(target, texel, max(sum, f16vec4(0)) + slope * min(sum, f16vec4(0)));
+        }
+    }
+}

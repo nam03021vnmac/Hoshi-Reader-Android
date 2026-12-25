@@ -1638,4 +1638,6 @@
     <string name="calibre_series_confirm_format" comment="Calibre: series confirmation, %1$d is a count and %2$s the total size.">待下载：%1$d 本（%2$s）</string>
     <string name="calibre_series_skipped_format" comment="Calibre: series confirmation, %1$d is a count.">已跳过，没有 PDF 或 EPUB：%1$d 本</string>
     <string name="calibre_series_running_format" comment="Calibre: series confirmation, %1$d is a count.">正在下载：%1$d 本</string>
+    <string name="credit_realesrgan">Real-ESRGAN animevideov3</string>
+    <string name="credit_mihon_upscale">mihon_img_upscale</string>
 </resources>

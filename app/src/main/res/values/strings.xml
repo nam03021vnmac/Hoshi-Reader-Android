@@ -1712,4 +1712,6 @@
     <string name="calibre_series_confirm_format" comment="Calibre: series confirmation, %1$d is a count and %2$s the total size.">Books to download: %1$d (%2$s)</string>
     <string name="calibre_series_skipped_format" comment="Calibre: series confirmation, %1$d is a count.">Skipped, no PDF or EPUB: %1$d</string>
     <string name="calibre_series_running_format" comment="Calibre: series confirmation, %1$d is a count.">Already downloading: %1$d</string>
+    <string name="credit_realesrgan">Real-ESRGAN animevideov3</string>
+    <string name="credit_mihon_upscale">mihon_img_upscale</string>
 </resources>

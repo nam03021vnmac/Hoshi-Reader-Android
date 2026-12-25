@@ -51,6 +51,7 @@ Names without an extension are searchable types, not necessarily filenames.
 | Audiobook playback | `features/sasayaki/SasayakiPlaybackService.kt`, `SasayakiPlaybackController` | Service-owned Media3 player/session and reader cue callbacks |
 | Transcription, subtitle matching | `features/sasayaki/SasayakiTranscriptionCoordinator.kt`, `features/sasayaki/SasayakiTranscriptionRepository.kt`, `features/sasayaki/transcription/` | Checkpointed recognition, alignment and verified native resources |
 | Text recognition (OCR) | `features/pdf/ocr/OcrEngine.kt`, `PaddleOcrEngine.kt`, `OcrModelStore.kt` | On-device recognition of rendered pages, glyph geometry, model packs and their settings section |
+| Page upscaling | `features/pdf/upscale/PageUpscaler.kt`, `UpscaleSession.kt`, `VulkanTileEngine.kt`, `app/src/main/cpp/upscale/` | On-device doubling of low-resolution scans, page order, cache and the Vulkan compute engine |
 | TTS source text, speech, playback | `features/tts/TtsBookRepository.kt`, `features/tts/TtsAudioRepository.kt`, `TtsEngineRouter`, `TtsPlaybackController`, `TtsPlaybackService` | Source extraction, synthesis/cache, provider adapters and sentence transport |
 | [Errors and diagnostics](#errors-and-diagnostics) | `ui/ErrorDetails.kt`, `ui/ErrorDiagnosticEvents.kt`, `features/diagnostics/NonfatalDiagnostics.kt` | Visible error adaptation, original failure events and application-owned persistence |
 | WebView debugging, release inspection | `features/diagnostics/WebViewDebuggingSettings.kt`, `features/diagnostics/WebViewDebuggingSetting.kt` | App-local persisted debugging policy and the Diagnostics toggle |
@@ -800,6 +801,24 @@ Validation guidance and failure injection methods are in
   merged manifest for new components.
 - `assets/ocr/` files are hash-checked by tests. `.gitattributes` keeps their LF
   line endings, because a changed dictionary produces fluent but wrong text.
+- `PageUpscaler.open` returns the `UpscaleSession` of one document. `upscale(page)` serves
+  visible pages and interrupts `prefetch`. Results are files under `cacheDir/PageUpscale`,
+  which the system or the size limit can delete at any time. Display them with
+  `UpscaledPage.decode(maxLongSide)`, since a view that shrinks the full size turns
+  screentone into moiré. Close the session with the reader.
+- `UpscalePolicy` leaves vector, partly raster and 1-bit pages alone, and scans that
+  already have the display's resolution. The reader supplies the placed images through
+  `PageRasterScan` and renders at the scan's own size, because resampling damages
+  screentone before the model sees it.
+- `PageInferenceGate` keeps recognition and upscaling from running side by side.
+  Upscaling hands over between tiles when recognition is waiting.
+- The upscaling engine needs Vulkan 1.1 with 16-bit arithmetic and storage, and checks
+  a known tile when it starts. Elsewhere `UpscaleResult.Unavailable` keeps the original
+  page. There is no CPU fallback, since that takes longer than reading a page. The queue
+  has low priority and each tile is split into submissions, so the interface can draw
+  in between. Tiles carry 18 pixels of context, exactly what the network sees.
+- `tools/upscale-model.py`, the shaders and `engine.cpp` share the weight layout. Raise
+  `MODEL_IDENTIFIER` when cached output would change.
 
 ## Network and credential boundaries
 
