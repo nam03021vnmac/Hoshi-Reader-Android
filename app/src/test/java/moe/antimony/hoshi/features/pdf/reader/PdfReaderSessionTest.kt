@@ -9,6 +9,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
@@ -21,6 +22,7 @@ import moe.antimony.hoshi.epub.ReadingSessions
 import moe.antimony.hoshi.features.pdf.engine.PdfOutlineEntry
 import moe.antimony.hoshi.features.pdf.engine.PdfPageSize
 import moe.antimony.hoshi.features.pdf.text.PdfInfo
+import moe.antimony.hoshi.features.pdf.text.PdfOcrMode
 import moe.antimony.hoshi.features.pdf.text.PdfPageTextSource
 import moe.antimony.hoshi.features.pdf.text.PdfRect
 import moe.antimony.hoshi.features.pdf.text.PdfTestPage
@@ -58,6 +60,8 @@ class PdfReaderSessionTest {
             override suspend fun pageBounds(pageIndex: Int) = PdfRect(0f, 0f, 400f, 600f)
             override suspend fun recognize(pageIndex: Int, recognizer: PdfTextRecognizer) = error("There's no recognizer")
         }
+        private val textLayers = PdfTextLayerProvider(scope, source, PdfTextLayerStore(temporary.root), dispatcher, PdfInfo(20))
+        private val models = PdfOcrModels(flowOf(PdfOcrMode.Off), flowOf(emptyMap())) { error("There's no recognizer") }
         val session = PdfReaderSession(
             initialEntry = BookEntry(temporary.root, BookMetadata(id = "a", title = "Book", lastAccess = 0.0, pdf = "a.pdf")),
             document = object : PdfReaderDocument {
@@ -67,7 +71,8 @@ class PdfReaderSessionTest {
                 override fun close() { documentClosed = true }
             },
             sizes = List(20) { PdfPageSize(400f, 600f) },
-            textLayers = PdfTextLayerProvider(scope, source, PdfTextLayerStore(temporary.root), dispatcher, PdfInfo(20)),
+            textLayers = textLayers,
+            ocr = PdfReaderOcr(textLayers, models, scope),
             initialPage = page,
             tracker = if (tracked) ReaderStatisticsTracker(emptyMap(), clock = object : ReaderStatisticsClock {
                 override fun currentTimeMillis() = 1_700_000_000_000 + test.testScheduler.currentTime

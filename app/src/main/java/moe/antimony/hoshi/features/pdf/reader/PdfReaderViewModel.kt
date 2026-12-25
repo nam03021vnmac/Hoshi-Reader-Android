@@ -1,11 +1,13 @@
 package moe.antimony.hoshi.features.pdf.reader
 
+import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Rect
 import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
@@ -17,6 +19,9 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -32,6 +37,7 @@ import moe.antimony.hoshi.features.pdf.engine.PdfOutlineEntry
 import moe.antimony.hoshi.features.pdf.engine.PdfPageSize
 import moe.antimony.hoshi.features.pdf.engine.PdfRegion
 import moe.antimony.hoshi.features.pdf.importing.PdfImporter
+import moe.antimony.hoshi.features.pdf.ocr.OcrModelStore
 import moe.antimony.hoshi.features.pdf.text.PdfInfo
 import moe.antimony.hoshi.features.pdf.text.PdfTextLayerProvider
 import moe.antimony.hoshi.features.pdf.text.PdfTextLayerStore
@@ -49,6 +55,8 @@ internal class PdfReaderViewModel @Inject constructor(
     private val books: BookRepository,
     private val importer: PdfImporter,
     private val settingsRepository: PdfReaderSettingsRepository,
+    private val ocrModels: OcrModelStore,
+    @param:ApplicationContext private val context: Context,
     @param:IoDispatcher private val ioDispatcher: CoroutineDispatcher,
     @param:ApplicationScope private val appScope: CoroutineScope,
 ) : ViewModel() {
@@ -103,14 +111,18 @@ internal class PdfReaderViewModel @Inject constructor(
             books.markOpened(entry)
             // Its own scope, the view model ends before the last saves are done
             val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+            val models = PdfOcrModels(settingsRepository.settings.map { it.ocrMode }, ocrModels.states) { OcrPackRecognizer(ocrModels, it) }
+            val textLayers = PdfTextLayerProvider(
+                scope, PdfDocumentTextSource(opened, sizes), store, ioDispatcher.limitedParallelism(2), info,
+                configuration = models.configurations(flowOf(info.ocrPack)).first(),
+                onSaveFailed = { mutableError.value = it },
+            )
             val session = PdfReaderSession(
                 initialEntry = entry,
                 document = OpenDocument(opened),
                 sizes = sizes,
-                textLayers = PdfTextLayerProvider(
-                    scope, PdfDocumentTextSource(opened, sizes), store, ioDispatcher.limitedParallelism(2), info,
-                    onSaveFailed = { mutableError.value = it },
-                ),
+                textLayers = textLayers,
+                ocr = PdfReaderOcr(textLayers, models, scope) { waitUntilCool(context) },
                 initialPage = page,
                 tracker = sessions?.let { ReaderStatisticsTracker(it, onSaveSessions = { changed -> saveSessions(entry, changed) }) },
                 saver = { index, statistics -> save(entry, index, statistics) },
@@ -185,7 +197,12 @@ internal class PdfReaderViewModel @Inject constructor(
     fun dismissError() = mutableError.update { null }
 
     fun close() {
-        (state.value as? PdfReaderState.Ready)?.session?.close { release -> appScope.launch { release() } }
+        (state.value as? PdfReaderState.Ready)?.session?.close { release ->
+            appScope.launch {
+                release()
+                ocrModels.releaseEngine()
+            }
+        }
     }
 
     override fun onCleared() = close()

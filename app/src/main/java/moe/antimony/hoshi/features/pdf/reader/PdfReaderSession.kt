@@ -10,7 +10,9 @@ import kotlin.math.abs
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -22,6 +24,7 @@ import moe.antimony.hoshi.features.pdf.engine.PdfPageSize
 import moe.antimony.hoshi.features.pdf.text.OcrTextLayerBuilder
 import moe.antimony.hoshi.features.pdf.text.PdfGlyphRef
 import moe.antimony.hoshi.features.pdf.text.PdfPageTextSource
+import moe.antimony.hoshi.features.pdf.text.PdfRecognizerMissingException
 import moe.antimony.hoshi.features.pdf.text.PdfRect
 import moe.antimony.hoshi.features.pdf.text.PdfScanResult
 import moe.antimony.hoshi.features.pdf.text.PdfTextLayer
@@ -58,6 +61,7 @@ internal class PdfReaderSession(
     val document: PdfReaderDocument,
     val sizes: List<PdfPageSize>,
     val textLayers: PdfTextLayerProvider,
+    val ocr: PdfReaderOcr,
     initialPage: Int,
     /** Null when the recorded sessions can't be read, so that nothing overwrites them. */
     private val tracker: ReaderStatisticsTracker?,
@@ -84,16 +88,18 @@ internal class PdfReaderSession(
         set(value) {
             if (field == value) return
             field = value
-            textLayers.prefetch(page, value)
+            prepareNearbyPages()
         }
 
     private var current: PdfScan? = null
     private var tapToken = Any()
+    private var pendingText: Job? = null
     private var saveJob: Job? = null
     private var tickJob: Job? = null
     private var closed = false
     private var opened = false
     private var resumeTracking = false
+    private var stopped = false
 
     // Characters of the pages turned past, the counter the statistics are measured by
     private var charactersRead = 0
@@ -107,8 +113,13 @@ internal class PdfReaderSession(
         }
         opened = true
         prefetchPages = prefetch
-        textLayers.prefetch(page, prefetch)
+        prepareNearbyPages()
+        ocr.start(::prepareNearbyPages)
         if (shouldAutostartStatistics(options.autostartOnOpen, entry.metadata.completed)) startTracking()
+    }
+
+    private fun prepareNearbyPages() {
+        if (!closed && opened && !stopped) textLayers.prefetch(page, prefetchPages)
     }
 
     // Pages
@@ -117,8 +128,7 @@ internal class PdfReaderSession(
         if (index == page || index !in 0 until pageCount || closed) return
         val previous = page
         page = index
-        tapToken = Any()
-        isLoadingText = false
+        cancelPendingTap()
         clearSelection()
         if (!jumped) {
             if (tracker?.state?.isTracking == false &&
@@ -132,7 +142,7 @@ internal class PdfReaderSession(
             }
         }
         updateStatistics()
-        textLayers.prefetch(index, prefetchPages, forward = index > previous)
+        if (!stopped) textLayers.prefetch(index, prefetchPages, forward = index > previous)
         saveJob?.cancel()
         saveJob = scope.launch {
             delay(SAVE_DELAY_MS)
@@ -158,7 +168,8 @@ internal class PdfReaderSession(
 
     /**
      * What a tap on a page looks up. Null when there's nothing to look up there, also when the same character is
-     * tapped again. Throws [CancellationException] if another tap or a page turn came first.
+     * tapped again. Throws [CancellationException] if another tap or a page turn came first, and
+     * [PdfRecognizerMissingException] if the page has to be recognized without a model.
      */
     suspend fun scan(tap: PdfPageTap, maxLength: Int, scanNonJapaneseText: Boolean, language: String): PdfScan? {
         val token = Any()
@@ -169,9 +180,19 @@ internal class PdfReaderSession(
                 delay(INDICATOR_DELAY_MS)
                 if (tapToken === token) isLoadingText = true
             }
+            val previous = pendingText
+            // Asked for before the previous tap lets go, so that the same page isn't started again
+            val text = scope.async(start = CoroutineStart.UNDISPATCHED) { textLayers.layer(tap.page) }
+            pendingText = text
+            previous?.cancel()
             try {
-                textLayers.layer(tap.page)
+                text.await()
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                throw if (tapToken === token) error else CancellationException("Another tap came first")
             } finally {
+                text.cancel()
                 indicator.cancel()
                 if (tapToken === token) isLoadingText = false
             }
@@ -200,6 +221,7 @@ internal class PdfReaderSession(
 
     fun cancelPendingTap() {
         tapToken = Any()
+        pendingText?.cancel()
         isLoadingText = false
     }
 
@@ -260,6 +282,20 @@ internal class PdfReaderSession(
     fun resume() {
         if (resumeTracking && !closed) startTracking()
         resumeTracking = false
+    }
+
+    /** Recognition takes too much memory and power to go on in the background. Finished pages are saved. */
+    fun stop() {
+        if (closed || stopped) return
+        stopped = true
+        ocr.stopWholeBook()
+        textLayers.stopPrefetch()
+    }
+
+    fun restart() {
+        if (!stopped) return
+        stopped = false
+        prepareNearbyPages()
     }
 
     /** Saves and stops all work. [release] gets what's left to do, which takes until running work has ended. */

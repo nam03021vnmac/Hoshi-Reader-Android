@@ -11,6 +11,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material.icons.rounded.CloudSync
 import androidx.compose.material.icons.rounded.Link
+import androidx.compose.material.icons.rounded.PictureAsPdf
 import androidx.compose.material.icons.rounded.SettingsBackupRestore
 import androidx.compose.material.icons.rounded.Wallpaper
 import androidx.compose.material3.Icon
@@ -85,6 +86,7 @@ internal enum class AdvancedDestination {
     Syncing,
     BookCoverWallpaper,
     ExternalLookup,
+    Pdf,
 }
 
 internal data class AdvancedSettingsRow(
@@ -112,6 +114,7 @@ internal fun advancedSettingsSections(): List<AdvancedSettingsSection> =
                     destination = AdvancedDestination.Sasayaki,
                     icon = HoshiIcons.Audiobook,
                 ),
+                AdvancedSettingsRow(R.string.pdf_settings_title, AdvancedDestination.Pdf, Icons.Rounded.PictureAsPdf),
             ),
         ),
         AdvancedSettingsSection(

@@ -10,6 +10,7 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+import moe.antimony.hoshi.features.pdf.text.PdfOcrMode
 
 data class PdfReaderSettings(
     val pageMode: PdfPageMode = PdfPageMode.Paged,
@@ -17,6 +18,7 @@ data class PdfReaderSettings(
     val rightToLeft: Boolean = true,
     /** Pages around the current one whose text is prepared. */
     val prefetchPages: Int = DEFAULT_PREFETCH,
+    val ocrMode: PdfOcrMode = PdfOcrMode.Auto,
 ) {
     companion object {
         const val DEFAULT_PREFETCH = 2
@@ -37,6 +39,7 @@ class PdfReaderSettingsRepository(private val dataStore: DataStore<Preferences>)
             preferences[PAGE_MODE] = settings.pageMode.name
             preferences[RIGHT_TO_LEFT] = settings.rightToLeft
             preferences[PREFETCH_PAGES] = settings.prefetchPages
+            preferences[OCR_MODE] = settings.ocrMode.name
         }
     }
 
@@ -44,11 +47,13 @@ class PdfReaderSettingsRepository(private val dataStore: DataStore<Preferences>)
         pageMode = PdfPageMode.entries.firstOrNull { it.name == this[PAGE_MODE] } ?: PdfPageMode.Paged,
         rightToLeft = this[RIGHT_TO_LEFT] ?: true,
         prefetchPages = (this[PREFETCH_PAGES] ?: PdfReaderSettings.DEFAULT_PREFETCH).coerceIn(PdfReaderSettings.PrefetchRange),
+        ocrMode = PdfOcrMode.entries.firstOrNull { it.name == this[OCR_MODE] } ?: PdfOcrMode.Auto,
     )
 
     private companion object {
         val PAGE_MODE = stringPreferencesKey("pageMode")
         val RIGHT_TO_LEFT = booleanPreferencesKey("rightToLeft")
         val PREFETCH_PAGES = intPreferencesKey("prefetchPages")
+        val OCR_MODE = stringPreferencesKey("ocrMode")
     }
 }

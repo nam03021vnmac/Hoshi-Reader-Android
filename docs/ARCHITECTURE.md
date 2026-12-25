@@ -24,8 +24,8 @@ Names without an extension are searchable types, not necessarily filenames.
 | Manual list ordering | `ui/ReorderableLazyList.kt` | Long-press and handle gestures, insertion preview and edge scrolling for dictionary rows, audio source rows, shelf cards and books |
 | Books, import, sidecars | `epub/BookRepository.kt`, `epub/BookModels.kt`, `importing/` | SAF input, packed EPUB storage and iOS-compatible sidecar I/O |
 | PDF import, covers | `features/pdf/importing/PdfImporter.kt`, `features/pdf/importing/PdfCover.kt` | Streaming staging, validation, duplicate detection and page/region covers |
-| PDF text, tap lookup | `features/pdf/text/`, `features/pdf/engine/PdfDocumentFile.kt`, `app/src/main/cpp/pdf/` (repo root) | Text-layer models, embedded extraction, word scan, layer cache, recognizer seam and serialized PDFium access |
-| PDF reader | `features/pdf/reader/PdfReaderViewModel.kt`, `PdfReaderSession.kt`, `PdfPagesView.kt`, `PdfViewport.kt` | One session per open, page geometry, bounded rendering, progress and lookup |
+| PDF text, tap lookup | `features/pdf/text/`, `features/pdf/engine/PdfDocumentFile.kt`, `app/src/main/cpp/pdf/` (repo root) | Text-layer models, embedded extraction, word scan, layer cache, recognition order and serialized PDFium access |
+| PDF reader | `features/pdf/reader/PdfReaderViewModel.kt`, `PdfReaderSession.kt`, `PdfReaderOcr.kt`, `PdfPagesView.kt`, `PdfViewport.kt`, `PdfSettings.kt` | One session per open, page geometry, bounded rendering, progress, lookup, recognition choices and settings |
 | EPUB parsing, search text, counts | `epub/EpubBookParser.kt`, `epub/ReaderTextFilter.kt`, `app/src/main/rust/hoshiepub/` (repo root) | Rust/UniFFI parser boundary and Kotlin reader models |
 | Bookshelf, covers | `features/bookshelf/`, `BookCoverThumbnailStore` | Shelf UI/repository and persistent cover derivatives |
 | Reading statistics | `epub/BookStatisticsStore.kt`, `features/statistics/` | Session transactions, archives, aggregation and dashboard state |
@@ -423,6 +423,16 @@ Validation guidance and failure injection methods are in
   character boxes and drawing order are unreliable for vertical text. Text layers use
   displayed page space in points (after crop box and `/Rotate`, origin bottom-left).
   Raise the layer version when extraction output changes so cached layers are rebuilt.
+- `PdfTextLayerProvider` decides who gets the recognizer: a tapped page, the current
+  one, its neighbors, then the rest of the book. The first two interrupt the others,
+  and pages nobody waits for are cancelled. Request layers through it rather than
+  calling an `OcrEngine`. `OcrTextLayerBuilder` alone converts `OcrLine` pixels to
+  page points. Saved layers name their engine; one from another engine is used only
+  while the selected model isn't installed.
+- `PdfReaderOcr` turns the settings, the book's own choices in `pdfinfo.json` and the
+  model states into the provider's configuration. It only offers a download and never
+  starts one. Leaving the app stops prefetching and whole-book recognition, and closing
+  the reader releases the engine after the provider has ended.
 - App startup calls `BookRepository.migrateCacheGroups` on IO independently
   of sync configuration. The scan shares the book storage and reserved-name
   migration locks. It repairs the group of app-owned regular files under

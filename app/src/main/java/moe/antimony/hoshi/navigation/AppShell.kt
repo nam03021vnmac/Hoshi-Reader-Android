@@ -57,6 +57,7 @@ import moe.antimony.hoshi.features.dictionary.DictionarySearchView
 import moe.antimony.hoshi.features.dictionary.DictionaryView
 import moe.antimony.hoshi.features.dictionary.PendingDictionaryLookupRequest
 import moe.antimony.hoshi.features.display.DisplaySettingsScreen
+import moe.antimony.hoshi.features.pdf.reader.PdfSettingsView
 import moe.antimony.hoshi.features.reader.ReaderAppearanceScreen
 import moe.antimony.hoshi.features.reader.ReaderBehaviorScreen
 import moe.antimony.hoshi.features.reader.ReaderFontManager
@@ -650,6 +651,7 @@ private fun SettingsDetailDestination(
         SettingsDetailSection.Backup -> BackupSettingsView(onClose = onClose)
         SettingsDetailSection.BookCoverWallpaper -> BookCoverWallpaperSettingsView(onClose = onClose)
         SettingsDetailSection.ExternalLookup -> ExternalLookupView(profileState, onClose)
+        SettingsDetailSection.Pdf -> PdfSettingsView(onClose = onClose)
         SettingsDetailSection.Diagnostics -> DiagnosticsView(
             onClose = onClose,
             onOpenRecords = onOpenDiagnosticsRecords,
@@ -673,6 +675,7 @@ internal fun AdvancedDestination.route(): AppRoute = when (this) {
     AdvancedDestination.Backup -> AppRoute.SettingsDetailRoute(SettingsDetailSection.Backup)
     AdvancedDestination.BookCoverWallpaper -> AppRoute.SettingsDetailRoute(SettingsDetailSection.BookCoverWallpaper)
     AdvancedDestination.ExternalLookup -> AppRoute.SettingsDetailRoute(SettingsDetailSection.ExternalLookup)
+    AdvancedDestination.Pdf -> AppRoute.SettingsDetailRoute(SettingsDetailSection.Pdf)
     AdvancedDestination.Tts -> AppRoute.TtsSettingsRoute
     AdvancedDestination.Syncing -> AppRoute.SyncSettingsRoute
 }

@@ -12,6 +12,7 @@ import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
@@ -21,7 +22,7 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 /** Where the provider gets page content from. */
-interface PdfPageTextSource {
+internal interface PdfPageTextSource {
     suspend fun embeddedText(pageIndex: Int): PdfTextLayer?
 
     suspend fun pageBounds(pageIndex: Int): PdfRect
@@ -33,6 +34,10 @@ interface PdfPageTextSource {
 /**
  * Text layers of one open book. Pages with usable text of their own use it, the others are recognized
  * once and cached on disk. Works in [scope] and stops with it.
+ *
+ * Recognizing a page takes seconds, so only one is at work and it goes to the page that matters most: a tapped
+ * one, the current one, its neighbors and then the rest of the book. The first two interrupt the others. Pages
+ * nobody waits for anymore are dropped.
  */
 internal class PdfTextLayerProvider(
     scope: CoroutineScope,
@@ -49,7 +54,30 @@ internal class PdfTextLayerProvider(
     private val mutex = Mutex()
     private val writes = Mutex()
     private val cache = LinkedHashMap<Int, PdfTextLayer>(MEMORY_PAGES, 0.75f, true)
-    private val inFlight = HashMap<Int, Deferred<PdfTextLayer>>()
+    private val inFlight = HashMap<Int, Build>()
+
+    /** The current page and those prepared around it, in order of importance. */
+    private var window = emptyList<Int>()
+
+    /** False while pages are still going by. */
+    private var settled = false
+    private var recognizing: Turn? = null
+    private val waiting = mutableListOf<Turn>()
+
+    /** A page being read, with those waiting for it. Pages in [window] go on without any. */
+    private class Build(val page: Int) {
+        lateinit var result: Deferred<PdfTextLayer>
+        val callers = IntArray(Demand.entries.size)
+        fun isWaitedFor(demand: Demand) = callers[demand.ordinal] > 0
+    }
+
+    private enum class Demand { Reader, WholeBook }
+
+    private class Turn(val build: Build) {
+        val granted = CompletableDeferred<Unit>()
+        var work: Job? = null
+        var interrupted = false
+    }
 
     // Bumped when cached layers become invalid, results of builds started before are dropped
     private val generation = AtomicLong()
@@ -89,20 +117,24 @@ internal class PdfTextLayerProvider(
 
     /**
      * The page's layer from memory, disk, its own text or the recognizer. Concurrent requests share one build,
-     * which goes on when a caller is cancelled. Throws [PdfRecognizerMissingException] if it takes a model
-     * that isn't installed.
+     * which ends with the last of them unless the page is being prepared anyway. Throws
+     * [PdfRecognizerMissingException] if it takes a model that isn't installed.
      */
-    suspend fun layer(pageIndex: Int): PdfTextLayer = request(pageIndex, forceOcr = false).await()
+    suspend fun layer(pageIndex: Int): PdfTextLayer = layer(pageIndex, Demand.Reader)
+
+    private suspend fun layer(pageIndex: Int, demand: Demand?): PdfTextLayer = await(demand) {
+        cache[pageIndex]?.let { return it }
+        inFlight[pageIndex] ?: startBuild(pageIndex, forceOcr = false)
+    }
 
     /** Recognizes the page again, even if its embedded text is usable, and keeps that layer from now on. */
     suspend fun rebuildWithOcr(pageIndex: Int): PdfTextLayer {
         if (configuration.recognizer == null) throw PdfRecognizerMissingException()
-        val build = mutex.withLock {
+        val layer = await(Demand.Reader) {
             cache.remove(pageIndex)
-            inFlight.remove(pageIndex)?.cancel()
+            inFlight.remove(pageIndex)?.result?.cancel()
             startBuild(pageIndex, forceOcr = true)
         }
-        val layer = build.await()
         mutex.withLock {
             info = info.copy(ocrPages = info.ocrPages + pageIndex)
             infoDirty = true
@@ -111,18 +143,33 @@ internal class PdfTextLayerProvider(
         return layer
     }
 
-    private suspend fun request(pageIndex: Int, forceOcr: Boolean): Deferred<PdfTextLayer> = mutex.withLock {
-        cache[pageIndex]?.let { return@withLock CompletableDeferred(it) }
-        inFlight[pageIndex] ?: startBuild(pageIndex, forceOcr)
+    private suspend inline fun await(demand: Demand?, find: () -> Build): PdfTextLayer {
+        val build = mutex.withLock {
+            find().also {
+                if (demand != null) it.callers[demand.ordinal]++
+                nextTurn()
+            }
+        }
+        try {
+            return build.result.await()
+        } finally {
+            if (demand != null) withContext(NonCancellable) {
+                mutex.withLock {
+                    build.callers[demand.ordinal]--
+                    dropUnwanted(build)
+                    nextTurn()
+                }
+            }
+        }
     }
 
-    private fun startBuild(pageIndex: Int, forceOcr: Boolean): Deferred<PdfTextLayer> {
+    private fun startBuild(pageIndex: Int, forceOcr: Boolean): Build {
         val started = generation.get()
         val configuration = configuration
-        lateinit var build: Deferred<PdfTextLayer>
-        build = scope.async {
+        val build = Build(pageIndex)
+        build.result = scope.async {
             try {
-                val layer = build(pageIndex, forceOcr, configuration)
+                val layer = build(build, forceOcr, configuration)
                 mutex.withLock {
                     if (started == generation.get()) {
                         cache[pageIndex] = layer
@@ -140,25 +187,112 @@ internal class PdfTextLayerProvider(
         return build
     }
 
+    private fun dropUnwanted(build: Build) {
+        if (build.page in window || Demand.entries.any(build::isWaitedFor) || build.result.isCompleted) return
+        build.result.cancel()
+        if (inFlight[build.page] === build) inFlight.remove(build.page)
+    }
+
     /**
      * Prepares the pages around [pageIndex] one at a time, those ahead first. A new call replaces the previous
      * window. With a [radius] of 0 only the current page's own text is read, so that it counts in statistics.
      */
     fun prefetch(pageIndex: Int, radius: Int, forward: Boolean = true) {
-        prefetchJob?.cancel()
         val direction = if (forward) 1 else -1
         val wanted = (listOf(pageIndex) + (1..radius).flatMap { listOf(pageIndex + it * direction, pageIndex - it * direction) })
             .filter { it in 0 until info.pageCount }
+        prefetchJob?.cancel()
         prefetchJob = scope.launch {
+            replaceWindow(wanted)
+            launch {
+                delay(SETTLE_MS)
+                mutex.withLock {
+                    settled = true
+                    nextTurn()
+                }
+            }
             wanted.forEach { index ->
                 if (radius == 0 && configuration.recognizer != null && needsRecognizer(index)) return@forEach
                 try {
-                    layer(index)
+                    layer(index, demand = null)
                 } catch (_: CancellationException) {
                     // A changed configuration cancels builds, only a cancelled prefetch stops here
                     currentCoroutineContext().ensureActive()
                 } catch (_: Exception) {
                     // The page reports its error when it's tapped
+                }
+            }
+        }
+    }
+
+    /** Leaves only what someone waits for, until the next [prefetch]. */
+    fun stopPrefetch() {
+        prefetchJob?.cancel()
+        prefetchJob = scope.launch { replaceWindow(emptyList()) }
+    }
+
+    private suspend fun replaceWindow(pages: List<Int>) = mutex.withLock {
+        // Queued pages are asked for again in the order of the new window
+        window = emptyList()
+        waiting.map { it.build }.forEach(::dropUnwanted)
+        window = pages
+        settled = false
+        inFlight.values.toList().forEach(::dropUnwanted)
+        nextTurn()
+    }
+
+    // The recognizer. Everything here runs under the mutex except for recognize().
+
+    private fun rank(build: Build): Int = when {
+        build.isWaitedFor(Demand.Reader) -> TAPPED
+        settled && build.page in window -> window.indexOf(build.page) + CURRENT
+        build.isWaitedFor(Demand.WholeBook) -> LATER
+        else -> NOT_YET
+    }
+
+    private fun nextTurn() {
+        val next = waiting.minByOrNull { rank(it.build) } ?: return
+        val rank = rank(next.build)
+        if (rank == NOT_YET) return
+        val current = recognizing
+        if (current == null) {
+            waiting -= next
+            recognizing = next
+            next.granted.complete(Unit)
+        } else if (rank <= CURRENT && rank < rank(current.build)) {
+            current.interrupted = true
+            current.work?.cancel()
+        }
+    }
+
+    /** Waits for the page's turn, again if another page interrupts it. */
+    private suspend fun recognize(build: Build, recognizer: PdfTextRecognizer): PdfTextLayer {
+        while (true) {
+            val turn = Turn(build)
+            try {
+                mutex.withLock {
+                    waiting += turn
+                    nextTurn()
+                }
+                turn.granted.await()
+                return coroutineScope {
+                    val work = async { source.recognize(build.page, recognizer) }
+                    mutex.withLock {
+                        turn.work = work
+                        if (turn.interrupted) work.cancel()
+                    }
+                    work.await()
+                }
+            } catch (cancelled: CancellationException) {
+                currentCoroutineContext().ensureActive()
+                if (!turn.interrupted) throw cancelled
+            } finally {
+                withContext(NonCancellable) {
+                    mutex.withLock {
+                        waiting -= turn
+                        if (recognizing === turn) recognizing = null
+                        nextTurn()
+                    }
                 }
             }
         }
@@ -174,7 +308,7 @@ internal class PdfTextLayerProvider(
             waitUntilReady()
             while (true) {
                 try {
-                    layer(index)
+                    layer(index, Demand.WholeBook)
                     break
                 } catch (_: CancellationException) {
                     // A changed configuration cancels builds, the page is then built with the new one
@@ -186,8 +320,6 @@ internal class PdfTextLayerProvider(
         }
         flushInfo()
     }
-
-    suspend fun clearMemory() = mutex.withLock { cache.clear() }
 
     /** Stops all work and writes what's pending. The provider can't be used afterwards. */
     suspend fun close() = withContext(NonCancellable) {
@@ -218,7 +350,7 @@ internal class PdfTextLayerProvider(
 
     private fun invalidate() {
         generation.incrementAndGet()
-        inFlight.values.forEach { it.cancel() }
+        inFlight.values.forEach { it.result.cancel() }
         inFlight.clear()
         cache.clear()
     }
@@ -232,7 +364,8 @@ internal class PdfTextLayerProvider(
         }
     }
 
-    private suspend fun build(pageIndex: Int, forceOcr: Boolean, configuration: PdfOcrConfiguration): PdfTextLayer {
+    private suspend fun build(build: Build, forceOcr: Boolean, configuration: PdfOcrConfiguration): PdfTextLayer {
+        val pageIndex = build.page
         embedded(pageIndex, forceOcr, configuration)?.let { layer ->
             // Reading it again is cheap, so it isn't written to disk
             record(layer)
@@ -248,7 +381,7 @@ internal class PdfTextLayerProvider(
             }
         }
         if (recognizer == null) throw PdfRecognizerMissingException()
-        val layer = source.recognize(pageIndex, recognizer)
+        val layer = recognize(build, recognizer)
         currentCoroutineContext().ensureActive()
         saving { store.saveLayer(layer) }
         record(layer)
@@ -274,5 +407,13 @@ internal class PdfTextLayerProvider(
     private companion object {
         const val MEMORY_PAGES = 12
         const val INFO_SAVE_DELAY_MS = 3_000L
+
+        /** Pages that go by faster than this aren't recognized. */
+        const val SETTLE_MS = 300L
+
+        const val TAPPED = 0
+        const val CURRENT = 1
+        const val LATER = 1_000
+        const val NOT_YET = 1_001
     }
 }
