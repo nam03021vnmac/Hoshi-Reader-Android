@@ -49,6 +49,7 @@ class PdfPagesViewDeviceTest {
     private lateinit var pages: PdfPagesView
     private val taps = mutableListOf<PdfPageTap?>()
     private val turned = mutableListOf<Int>()
+    private var moves = 0
 
     @Before fun open() {
         instrumentation.context.assets.open("pdf/vertical.pdf").use { input -> file.outputStream().use(input::copyTo) }
@@ -68,7 +69,7 @@ class PdfPagesViewDeviceTest {
                         listener = object : PdfPagesListener {
                             override fun onTap(page: PdfPageTap?, viewY: Float) { taps += page }
                             override fun onPageChanged(page: Int) { turned += page }
-                            override fun onViewportMoved() = Unit
+                            override fun onViewportMoved() { moves++ }
                         }
                         configure(PdfPageMode.Paged, rightToLeft = true, page = 0)
                     }
@@ -227,6 +228,7 @@ class PdfPagesViewDeviceTest {
             return PdfTextScanner.hitTest(layer, tap.x, tap.y)?.let { PdfTextScanner.scan(layer, it, 16, true)?.text }
         }
         assertEquals(true, lookUp()?.startsWith("猫である"))
+        settle()
         val place = instrumentation.runOnMain { checkNotNull(pages.toView(0, cat)) }
         tap(place.centerX(), place.centerY())
         SystemClock.sleep(60)
@@ -234,6 +236,21 @@ class PdfPagesViewDeviceTest {
         settle()
         assertTrue(instrumentation.runOnMain { pages.isZoomed })
         assertEquals(true, lookUp()?.startsWith("猫である"))
+    }
+
+    @Test fun aTapIsReportedAtOnceAndASecondOneTakesItBack() {
+        val x = pages.width / 2f
+        val y = pages.height / 2f
+        val before = moves
+        tap(x, y)
+        assertEquals("Reported when the finger leaves", 1, taps.size)
+        assertEquals(before, moves)
+        SystemClock.sleep(60)
+        tap(x, y)
+        assertEquals("The second tap isn't another lookup", 1, taps.size)
+        assertEquals("What the first one opened is closed", before + 1, moves)
+        settle()
+        assertTrue(instrumentation.runOnMain { pages.isZoomed })
     }
 
     @Test fun aZoomedPageNeverShowsWhatIsBehindIt() {
