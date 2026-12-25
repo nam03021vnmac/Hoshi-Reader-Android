@@ -1623,4 +1623,68 @@
         <item quantity="one">%d book</item>
         <item quantity="other">%d books</item>
     </plurals>
+    <string name="calibre_title" comment="Calibre: title.">Calibre</string>
+    <string name="calibre_connect_description" comment="Calibre: connection form footer.">Download PDF and EPUB books from your own Calibre content server.</string>
+    <string name="calibre_server_url_hint" comment="Calibre: example server URL.">http://192.168.1.2:8080</string>
+    <string name="calibre_username_optional" comment="Calibre: username field.">Username (optional)</string>
+    <string name="calibre_library" comment="Calibre: library picker and label.">Library</string>
+    <string name="calibre_check_connection" comment="Calibre: check connection action.">Check connection</string>
+    <string name="calibre_disconnect" comment="Calibre: disconnect action.">Disconnect</string>
+    <string name="calibre_disconnect_title" comment="Calibre: disconnect confirmation.">Disconnect from Calibre?</string>
+    <string name="calibre_error_not_connected" comment="Calibre: error not connected.">Connect to your Calibre server first.</string>
+    <string name="calibre_error_not_calibre" comment="Calibre: error not calibre.">This doesn’t look like a Calibre content server.</string>
+    <string name="calibre_error_login_required" comment="Calibre: error login required.">This server needs a username and password.</string>
+    <string name="calibre_error_login_unsupported" comment="Calibre: error unsupported login.">The server only offers a login that isn’t safe here. Use HTTPS, or Digest authentication in Calibre.</string>
+    <string name="calibre_error_search" comment="Calibre: error search syntax.">Calibre can’t read this search. Check for missing quotes or brackets.</string>
+    <string name="calibre_error_gone" comment="Calibre: error book gone.">This book is no longer on the server.</string>
+    <string name="calibre_error_invalid_response" comment="Calibre: error invalid response.">Calibre sent an answer the app can’t read.</string>
+    <string name="calibre_error_settings_storage" comment="Calibre: error storage.">Couldn’t store the connection on this device.</string>
+    <string name="calibre_error_no_folder" comment="Calibre: error no free folder.">Your library already has several books with this title. Rename or remove one, then try again.</string>
+    <string name="calibre_error_no_identifier" comment="Calibre: error no uuid.">This book has no identifier in Calibre, so it can’t be downloaded.</string>
+    <string name="calibre_error_wrong_type_format" comment="Calibre: error wrong file type, %1$s is PDF or EPUB.">The server sent a file that isn’t a valid %1$s.</string>
+    <string name="calibre_error_unreadable" comment="Calibre: error unreadable file.">The downloaded file can’t be opened. Retry downloads it again.</string>
+    <string name="calibre_error_pdf_unavailable" comment="Calibre: error PDF reader missing.">This version of the app can’t open PDF books yet.</string>
+    <string name="calibre_search_books" comment="Calibre: book search field.">Search books</string>
+    <string name="calibre_search_series" comment="Calibre: series search field.">Search series</string>
+    <string name="calibre_supported_only" comment="Calibre: supported formats filter.">PDF and EPUB only</string>
+    <string name="calibre_language" comment="Calibre: language filter and label.">Language</string>
+    <string name="calibre_sort_published" comment="Calibre: sort by publication date.">Published</string>
+    <string name="calibre_sort_modified" comment="Calibre: sort by modification date.">Modified</string>
+    <string name="calibre_empty_search" comment="Calibre: no books for search and filters.">No books match.</string>
+    <string name="calibre_empty_series_search" comment="Calibre: no series for search.">No series match.</string>
+    <string name="calibre_downloads" comment="Calibre: downloads screen title.">Downloads</string>
+    <string name="calibre_no_downloads" comment="Calibre: empty downloads screen.">No downloads.</string>
+    <string name="calibre_section_active" comment="Calibre: downloads section.">In progress</string>
+    <string name="calibre_section_failed" comment="Calibre: downloads section.">Failed</string>
+    <string name="calibre_section_finished" comment="Calibre: downloads section.">Finished</string>
+    <string name="calibre_retry_failed" comment="Calibre: downloads menu.">Retry failed</string>
+    <string name="calibre_clear_finished" comment="Calibre: downloads menu.">Clear finished</string>
+    <string name="calibre_cancel_all" comment="Calibre: downloads menu.">Cancel all</string>
+    <string name="calibre_cancel_all_title" comment="Calibre: cancel all confirmation.">Cancel all downloads?</string>
+    <string name="calibre_importing" comment="Calibre: job state.">Adding to library</string>
+    <string name="calibre_details" comment="Calibre: book detail section.">Details</string>
+    <string name="calibre_open_format" comment="Calibre: open button, %1$s is PDF or EPUB.">Open %1$s</string>
+    <string name="calibre_download_format" comment="Calibre: download button, %1$s is PDF or EPUB.">Download %1$s</string>
+    <string name="calibre_book_unsupported" comment="Calibre: no supported format.">This book has no PDF or EPUB, so it can’t be added to your library.</string>
+    <string name="calibre_download_all" comment="Calibre: series button.">Download all</string>
+    <string name="calibre_download_missing" comment="Calibre: series button when some volumes are here.">Download missing</string>
+    <string name="calibre_add_to_shelf_format" comment="Calibre: series switch, %1$s is the series.">Add to shelf “%1$s”</string>
+    <string name="calibre_series_missing_size_format" comment="Calibre: size of missing volumes.">To download: %1$s</string>
+    <string name="calibre_series_confirm_title" comment="Calibre: series confirmation.">Download series?</string>
+    <string name="calibre_series_nothing_title" comment="Calibre: series prompt.">Nothing to download</string>
+    <string name="calibre_series_no_space_title" comment="Calibre: series prompt.">Not enough space</string>
+    <string name="calibre_series_no_space_format" comment="Calibre: series prompt, %1$s is a size.">The downloads need %1$s, plus 200 MB to spare.</string>
+    <string name="calibre_series_all_here" comment="Calibre: series prompt.">Every volume is already in your library.</string>
+    <plurals name="calibre_series_confirm_format" comment="Calibre: series confirmation, %2$s is the total size.">
+        <item quantity="one">Download %1$d book (%2$s)?</item>
+        <item quantity="other">Download %1$d books (%2$s)?</item>
+    </plurals>
+    <plurals name="calibre_series_skipped_format" comment="Calibre: series confirmation.">
+        <item quantity="one">%1$d book has no PDF or EPUB and is skipped.</item>
+        <item quantity="other">%1$d books have no PDF or EPUB and are skipped.</item>
+    </plurals>
+    <plurals name="calibre_series_running_format" comment="Calibre: series confirmation.">
+        <item quantity="one">%1$d book is already downloading.</item>
+        <item quantity="other">%1$d books are already downloading.</item>
+    </plurals>
 </resources>

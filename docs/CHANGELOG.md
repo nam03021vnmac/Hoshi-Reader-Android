@@ -11,6 +11,8 @@ Release notes for v1.4.0 and earlier are in [CHANGELOG_ARCHIVE.md](CHANGELOG_ARC
 - Download EPUBs from Audiobookshelf with their audiobook and subtitles, which are matched to the book automatically. Downloads continue while the screen is locked and can be resumed after an interruption.
 - Fetch the audio or subtitles a book from Audiobookshelf is missing, for example after restoring a backup, which leaves downloaded audio out.
 - Upload a book's matched subtitles to its Audiobookshelf folder from the audiobook panel's Resources tab.
+- Connect to your own Calibre content server from the Sync page and browse, search, sort and filter its books and series from the Books + menu.
+- Download single EPUB books or whole series from Calibre, with an option to put a series on its own shelf. Downloads continue while the screen is locked, and a downloads page lets you cancel or retry them.
 
 ## [v1.6.0] - 2026-12-21
 

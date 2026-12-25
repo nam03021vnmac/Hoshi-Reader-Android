@@ -26,6 +26,7 @@ import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Dns
 import androidx.compose.material.icons.rounded.FileOpen
 import androidx.compose.material.icons.rounded.FolderOpen
+import androidx.compose.material.icons.rounded.LocalLibrary
 import androidx.compose.material.icons.rounded.TaskAlt
 import androidx.compose.material3.FloatingActionButtonMenu
 import androidx.compose.material3.FloatingToolbarDefaults
@@ -135,6 +136,7 @@ internal fun BookshelfAddMenu(
     onImportFiles: () -> Unit,
     onImportFolder: () -> Unit,
     onOpenAudiobookshelf: () -> Unit,
+    onOpenCalibre: () -> Unit,
     onCreateShelf: (() -> Unit)?,
 ) {
     fun choose(action: () -> Unit) {
@@ -158,6 +160,9 @@ internal fun BookshelfAddMenu(
                     SettingsActionRow(stringResource(R.string.abs_title), leadingContent = {
                         Icon(Icons.Rounded.Dns, null)
                     }) { choose(onOpenAudiobookshelf) }
+                    SettingsActionRow(stringResource(R.string.calibre_title), leadingContent = {
+                        Icon(Icons.Rounded.LocalLibrary, null)
+                    }) { choose(onOpenCalibre) }
                     if (onCreateShelf != null) {
                         SettingsActionRow(stringResource(R.string.bookshelf_new_shelf), leadingContent = {
                             Icon(Icons.Rounded.CreateNewFolder, null)
@@ -188,6 +193,7 @@ internal fun BookshelfAddMenu(
             HoshiFabMenuItem(R.string.bookshelf_import_files, Icons.Rounded.FileOpen, expanded) { choose(onImportFiles) }
             HoshiFabMenuItem(R.string.bookshelf_import_folder, Icons.Rounded.FolderOpen, expanded) { choose(onImportFolder) }
             HoshiFabMenuItem(R.string.abs_title, Icons.Rounded.Dns, expanded) { choose(onOpenAudiobookshelf) }
+            HoshiFabMenuItem(R.string.calibre_title, Icons.Rounded.LocalLibrary, expanded) { choose(onOpenCalibre) }
             if (onCreateShelf != null) {
                 HoshiFabMenuItem(R.string.bookshelf_new_shelf, Icons.Rounded.CreateNewFolder, expanded) { choose(onCreateShelf) }
             }
