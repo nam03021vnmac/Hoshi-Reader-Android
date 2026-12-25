@@ -17,6 +17,7 @@ import android.view.ViewConfiguration
 import android.view.animation.DecelerateInterpolator
 import android.widget.OverScroller
 import kotlin.math.abs
+import kotlin.math.max
 import kotlin.math.roundToInt
 import moe.antimony.hoshi.features.pdf.engine.PdfPageSize
 import moe.antimony.hoshi.features.pdf.engine.PdfRegion
@@ -35,6 +36,9 @@ internal interface PdfPagesListener {
 
     /** The reader moved or zoomed the page, what's anchored to it is no longer in place. */
     fun onViewportMoved()
+
+    /** [longSide] is that of a typical page before zooming, in pixels. */
+    fun onDisplaySizeChanged(longSide: Int) = Unit
 }
 
 /** Shows the pages of a PDF with scrolling, page turns and zooming. */
@@ -100,6 +104,7 @@ internal class PdfPagesView(
             it.resize(width, height)
             reportedPage = it.page
         }
+        reportDisplaySize()
         invalidate()
     }
 
@@ -159,6 +164,7 @@ internal class PdfPagesView(
         renderer.budget = PdfPageRenderer.budgetFor(w, h)
         viewport?.resize(w, h)
         listener?.onViewportMoved()
+        reportDisplaySize()
         reportPage()
     }
 
@@ -241,6 +247,14 @@ internal class PdfPagesView(
             viewport?.finishTurn()
             turning = false
         }
+    }
+
+    /** Books can hold a few odd pages, so the middle one counts. */
+    private fun reportDisplaySize() {
+        val viewport = viewport ?: return
+        if (width == 0 || height == 0) return
+        val longSides = sizes.indices.map { index -> viewport.baseSize(index).let { max(it.first, it.second) } }.sorted()
+        listener?.onDisplaySizeChanged(longSides[longSides.size / 2].roundToInt())
     }
 
     private fun reportPage() {

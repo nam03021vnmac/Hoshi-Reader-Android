@@ -308,11 +308,17 @@ private fun PdfReader(
 
     // Pages
 
-    val renderer = remember(session) { PdfPageRenderer(session.scope, Dispatchers.IO.limitedParallelism(1), session.document::render) }
+    val renderer = remember(session) {
+        PdfPageRenderer(session.scope, Dispatchers.IO.limitedParallelism(1)) { tile, bitmap, region ->
+            session.upscaling.draw(tile, bitmap, region) || session.document.render(tile, bitmap, region)
+        }
+    }
     val layout = remember(session) { PdfReaderLayout(context, PdfPagesView(context, session.sizes, renderer)) }
     DisposableEffect(layout) {
         layout.onPopupHostChanged = { popupView = it }
+        session.upscaling.onPageChanged = renderer::redraw
         onDispose {
+            session.upscaling.onPageChanged = {}
             layout.release()
             renderer.close()
         }
@@ -393,6 +399,7 @@ private fun PdfReader(
                 showMenu = false
                 focusMode = true
             }
+            override fun onDisplaySizeChanged(longSide: Int) = session.upscaling.setDisplayLongSide(longSide)
             override fun onViewportMoved() {
                 session.cancelPendingTap()
                 currentClosePopups()
@@ -434,6 +441,7 @@ private fun PdfReader(
                 Lifecycle.Event.ON_START -> session.restart()
                 Lifecycle.Event.ON_STOP -> {
                     renderer.trimMemory()
+                    session.upscaling.trimMemory()
                     if (context.findActivity()?.isChangingConfigurations != true) session.stop()
                 }
                 else -> Unit
@@ -664,6 +672,7 @@ private fun PdfReader(
         PdfOcrProgress(
             wholeBook = session.ocr.wholeBook,
             isRecognizingPage = session.isLoadingText || session.ocr.repeatedPage == session.page,
+            isUpscalingPage = session.upscaling.isBusy,
             onStopWholeBook = session.ocr::stopWholeBook,
             modifier = Modifier.align(Alignment.TopCenter).padding(
                 top = 12.dp + if (focusMode) maxOf(cutout, reservedTop) else topPadding + readerTopChromeInfoHeight(chromeSettings.showTitle, readerShowsProgressInTopInfo(chromeSettings)),
@@ -689,6 +698,7 @@ private fun PdfReader(
             settings = pdfSettings,
             onChange = viewModel::updateSettings,
             ocr = session.ocr,
+            upscaling = session.upscaling,
             onRepeatPage = {
                 sheet = null
                 closePopups()

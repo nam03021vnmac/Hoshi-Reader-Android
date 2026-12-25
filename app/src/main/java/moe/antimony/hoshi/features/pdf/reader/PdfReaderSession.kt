@@ -31,6 +31,7 @@ import moe.antimony.hoshi.features.pdf.text.PdfTextLayer
 import moe.antimony.hoshi.features.pdf.text.PdfTextLayerProvider
 import moe.antimony.hoshi.features.pdf.text.PdfTextRecognizer
 import moe.antimony.hoshi.features.pdf.text.PdfTextScanner
+import moe.antimony.hoshi.features.pdf.text.pagesAround
 import moe.antimony.hoshi.features.reader.ReaderStatisticsState
 import moe.antimony.hoshi.features.reader.ReaderStatisticsTracker
 import moe.antimony.hoshi.features.reader.shouldAutostartStatistics
@@ -62,6 +63,7 @@ internal class PdfReaderSession(
     val sizes: List<PdfPageSize>,
     val textLayers: PdfTextLayerProvider,
     val ocr: PdfReaderOcr,
+    val upscaling: PdfReaderUpscaling,
     initialPage: Int,
     /** Null when the recorded sessions can't be read, so that nothing overwrites them. */
     private val tracker: ReaderStatisticsTracker?,
@@ -114,12 +116,17 @@ internal class PdfReaderSession(
         opened = true
         prefetchPages = prefetch
         prepareNearbyPages()
+        ocr.onWholeBookRunning = upscaling::holdPrefetch
         ocr.start(::prepareNearbyPages)
         if (shouldAutostartStatistics(options.autostartOnOpen, entry.metadata.completed)) startTracking()
     }
 
-    private fun prepareNearbyPages() {
-        if (!closed && opened && !stopped) textLayers.prefetch(page, prefetchPages)
+    private fun prepareNearbyPages() = prepareNearbyPages(forward = true)
+
+    private fun prepareNearbyPages(forward: Boolean) {
+        if (closed || !opened || stopped) return
+        textLayers.prefetch(page, prefetchPages, forward)
+        upscaling.focus(pagesAround(page, prefetchPages, forward))
     }
 
     // Pages
@@ -142,7 +149,7 @@ internal class PdfReaderSession(
             }
         }
         updateStatistics()
-        if (!stopped) textLayers.prefetch(index, prefetchPages, forward = index > previous)
+        prepareNearbyPages(forward = index > previous)
         saveJob?.cancel()
         saveJob = scope.launch {
             delay(SAVE_DELAY_MS)
@@ -284,17 +291,19 @@ internal class PdfReaderSession(
         resumeTracking = false
     }
 
-    /** Recognition takes too much memory and power to go on in the background. Finished pages are saved. */
+    /** The models take too much memory and power to go on in the background. Finished pages are saved. */
     fun stop() {
         if (closed || stopped) return
         stopped = true
         ocr.stopWholeBook()
         textLayers.stopPrefetch()
+        upscaling.pause()
     }
 
     fun restart() {
         if (!stopped) return
         stopped = false
+        upscaling.resume()
         prepareNearbyPages()
     }
 
@@ -306,6 +315,7 @@ internal class PdfReaderSession(
         closed = true
         cancelPendingTap()
         clearSelection()
+        upscaling.close()
         scope.cancel()
         release {
             textLayers.close()

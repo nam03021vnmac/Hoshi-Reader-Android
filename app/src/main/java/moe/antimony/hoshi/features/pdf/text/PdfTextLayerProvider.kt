@@ -61,6 +61,7 @@ internal class PdfTextLayerProvider(
 
     /** False while pages are still going by. */
     private var settled = false
+    private var held = false
     private var recognizing: Turn? = null
     private val waiting = mutableListOf<Turn>()
 
@@ -198,9 +199,7 @@ internal class PdfTextLayerProvider(
      * window. With a [radius] of 0 only the current page's own text is read, so that it counts in statistics.
      */
     fun prefetch(pageIndex: Int, radius: Int, forward: Boolean = true) {
-        val direction = if (forward) 1 else -1
-        val wanted = (listOf(pageIndex) + (1..radius).flatMap { listOf(pageIndex + it * direction, pageIndex - it * direction) })
-            .filter { it in 0 until info.pageCount }
+        val wanted = pagesAround(pageIndex, radius, forward).filter { it in 0 until info.pageCount }
         prefetchJob?.cancel()
         prefetchJob = scope.launch {
             replaceWindow(wanted)
@@ -231,6 +230,16 @@ internal class PdfTextLayerProvider(
         prefetchJob = scope.launch { replaceWindow(emptyList()) }
     }
 
+    /** While held, only tapped pages and the current one are recognized. */
+    fun holdPrefetch(value: Boolean) {
+        scope.launch {
+            mutex.withLock {
+                held = value
+                nextTurn()
+            }
+        }
+    }
+
     private suspend fun replaceWindow(pages: List<Int>) = mutex.withLock {
         // Queued pages are asked for again in the order of the new window
         window = emptyList()
@@ -245,6 +254,7 @@ internal class PdfTextLayerProvider(
 
     private fun rank(build: Build): Int = when {
         build.isWaitedFor(Demand.Reader) -> TAPPED
+        held && build.page != window.firstOrNull() -> NOT_YET
         settled && build.page in window -> window.indexOf(build.page) + CURRENT
         build.isWaitedFor(Demand.WholeBook) -> LATER
         else -> NOT_YET
@@ -416,4 +426,10 @@ internal class PdfTextLayerProvider(
         const val LATER = 1_000
         const val NOT_YET = 1_001
     }
+}
+
+/** [page] and those around it, the closest first. */
+internal fun pagesAround(page: Int, radius: Int, forward: Boolean): List<Int> {
+    val direction = if (forward) 1 else -1
+    return listOf(page) + (1..radius).flatMap { listOf(page + it * direction, page - it * direction) }
 }

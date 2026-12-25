@@ -41,6 +41,7 @@ import moe.antimony.hoshi.features.pdf.ocr.OcrModelStore
 import moe.antimony.hoshi.features.pdf.text.PdfInfo
 import moe.antimony.hoshi.features.pdf.text.PdfTextLayerProvider
 import moe.antimony.hoshi.features.pdf.text.PdfTextLayerStore
+import moe.antimony.hoshi.features.pdf.upscale.PageUpscaler
 import moe.antimony.hoshi.features.reader.ReaderStatisticsTracker
 import moe.antimony.hoshi.navigation.ReaderAutoSyncExportController
 
@@ -56,6 +57,7 @@ internal class PdfReaderViewModel @Inject constructor(
     private val importer: PdfImporter,
     private val settingsRepository: PdfReaderSettingsRepository,
     private val ocrModels: OcrModelStore,
+    private val upscaler: PageUpscaler,
     @param:ApplicationContext private val context: Context,
     @param:IoDispatcher private val ioDispatcher: CoroutineDispatcher,
     @param:ApplicationScope private val appScope: CoroutineScope,
@@ -88,7 +90,10 @@ internal class PdfReaderViewModel @Inject constructor(
     }
 
     private suspend fun load(entry: BookEntry): PdfReaderSession {
-        val opened = withContext(ioDispatcher) { PdfDocumentFile.open(checkNotNull(books.pdfFile(entry)) { "The PDF is missing" }) }
+        val (opened, document) = withContext(ioDispatcher) {
+            val pdf = checkNotNull(books.pdfFile(entry)) { "The PDF is missing" }
+            PdfDocumentFile.open(pdf) to upscaleDocument(pdf)
+        }
         try {
             val prepared = withContext(ioDispatcher) {
                 val sizes = pageSizes(opened)
@@ -117,12 +122,19 @@ internal class PdfReaderViewModel @Inject constructor(
                 configuration = models.configurations(flowOf(info.ocrPack)).first(),
                 onSaveFailed = { mutableError.value = it },
             )
+            val upscaling = PdfReaderUpscaling(
+                info.upscaleImages, opened.pageCount, scope,
+                open = { displayLongSide, onReady -> upscaler.open(document, displayLongSide, PdfDocumentUpscaleSource(opened), onReady) },
+                onUrgent = textLayers::holdPrefetch,
+                saveEnabled = { value -> textLayers.updateInfo { it.copy(upscaleImages = value) } },
+            )
             val session = PdfReaderSession(
                 initialEntry = entry,
                 document = OpenDocument(opened),
                 sizes = sizes,
                 textLayers = textLayers,
                 ocr = PdfReaderOcr(textLayers, models, scope) { waitUntilCool(context) },
+                upscaling = upscaling,
                 initialPage = page,
                 tracker = sessions?.let { ReaderStatisticsTracker(it, onSaveSessions = { changed -> saveSessions(entry, changed) }) },
                 saver = { index, statistics -> save(entry, index, statistics) },

@@ -25,7 +25,7 @@ Names without an extension are searchable types, not necessarily filenames.
 | Books, import, sidecars | `epub/BookRepository.kt`, `epub/BookModels.kt`, `importing/` | SAF input, packed EPUB storage and iOS-compatible sidecar I/O |
 | PDF import, covers | `features/pdf/importing/PdfImporter.kt`, `features/pdf/importing/PdfCover.kt` | Streaming staging, validation, duplicate detection and page/region covers |
 | PDF text, tap lookup | `features/pdf/text/`, `features/pdf/engine/PdfDocumentFile.kt`, `app/src/main/cpp/pdf/` (repo root) | Text-layer models, embedded extraction, word scan, layer cache, recognition order and serialized PDFium access |
-| PDF reader | `features/pdf/reader/PdfReaderViewModel.kt`, `PdfReaderSession.kt`, `PdfReaderOcr.kt`, `PdfPagesView.kt`, `PdfViewport.kt`, `PdfSettings.kt` | One session per open, page geometry, bounded rendering, progress, lookup, recognition choices and settings |
+| PDF reader | `features/pdf/reader/PdfReaderViewModel.kt`, `PdfReaderSession.kt`, `PdfReaderOcr.kt`, `PdfReaderUpscaling.kt`, `PdfPagesView.kt`, `PdfViewport.kt`, `PdfSettings.kt` | One session per open, page geometry, bounded rendering, progress, lookup, recognition choices and settings |
 | EPUB parsing, search text, counts | `epub/EpubBookParser.kt`, `epub/ReaderTextFilter.kt`, `app/src/main/rust/hoshiepub/` (repo root) | Rust/UniFFI parser boundary and Kotlin reader models |
 | Bookshelf, covers | `features/bookshelf/`, `BookCoverThumbnailStore` | Shelf UI/repository and persistent cover derivatives |
 | Reading statistics | `epub/BookStatisticsStore.kt`, `features/statistics/` | Session transactions, archives, aggregation and dashboard state |
@@ -435,6 +435,10 @@ Validation guidance and failure injection methods are in
   model states into the provider's configuration. It only offers a download and never
   starts one. Leaving the app stops prefetching and whole-book recognition, and closing
   the reader releases the engine after the provider has ended.
+- `PdfReaderUpscaling` draws the pages `PageUpscaler` has ready in place of the original,
+  which stays on screen until then. Recognition always reads the original. While the
+  current page is upscaled, only it and tapped pages are recognized, and recognizing
+  the whole book pauses upscaling ahead. `upscaleDocument` keys the results by the file.
 - App startup calls `BookRepository.migrateCacheGroups` on IO independently
   of sync configuration. The scan shares the book storage and reserved-name
   migration locks. It repairs the group of app-owned regular files under

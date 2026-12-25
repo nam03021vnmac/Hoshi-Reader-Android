@@ -62,7 +62,7 @@ class PdfOcrOverlayTest {
             HoshiReaderTheme {
                 Box(Modifier.size(300.dp)) {
                     Box(Modifier.size(300.dp).clickable { actions += "page" })
-                    PdfOcrProgress(PdfWholeBookProgress(3, 20), isRecognizingPage = true, onStopWholeBook = { actions += "stop" })
+                    PdfOcrProgress(PdfWholeBookProgress(3, 20), isRecognizingPage = true, isUpscalingPage = false, onStopWholeBook = { actions += "stop" })
                 }
             }
         }

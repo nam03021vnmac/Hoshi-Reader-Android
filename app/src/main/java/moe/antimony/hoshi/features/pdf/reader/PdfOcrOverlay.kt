@@ -37,9 +37,15 @@ import moe.antimony.hoshi.ui.HoshiLinearProgressIndicator
 import moe.antimony.hoshi.ui.HoshiLoadingIndicator
 import moe.antimony.hoshi.ui.asString
 
-/** What the recognizer is doing, small enough to read on underneath. Only its button takes touches. */
+/** What the models are doing, small enough to read on underneath. Only its button takes touches. */
 @Composable
-internal fun PdfOcrProgress(wholeBook: PdfWholeBookProgress?, isRecognizingPage: Boolean, onStopWholeBook: () -> Unit, modifier: Modifier = Modifier) {
+internal fun PdfOcrProgress(
+    wholeBook: PdfWholeBookProgress?,
+    isRecognizingPage: Boolean,
+    isUpscalingPage: Boolean,
+    onStopWholeBook: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         if (wholeBook != null) Pill {
             HoshiLinearProgressIndicator(
@@ -50,9 +56,13 @@ internal fun PdfOcrProgress(wholeBook: PdfWholeBookProgress?, isRecognizingPage:
                 Icon(Icons.Rounded.Close, stringResource(R.string.pdf_ocr_whole_book_stop), Modifier.size(18.dp))
             }
         }
-        if (isRecognizingPage) Pill {
+        // The tap waits for the text, so that comes first
+        if (isRecognizingPage || isUpscalingPage) Pill {
             HoshiLoadingIndicator(Modifier.size(28.dp), alreadyWaited = true)
-            Text(stringResource(R.string.pdf_ocr_recognizing), Modifier.padding(top = 8.dp, bottom = 8.dp, end = 8.dp), style = MaterialTheme.typography.labelLarge)
+            Text(
+                stringResource(if (isRecognizingPage) R.string.pdf_ocr_recognizing else R.string.pdf_upscaling),
+                Modifier.padding(top = 8.dp, bottom = 8.dp, end = 8.dp), style = MaterialTheme.typography.labelLarge,
+            )
         }
     }
 }

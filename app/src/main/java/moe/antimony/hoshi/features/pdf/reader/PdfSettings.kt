@@ -65,6 +65,7 @@ internal fun PdfSettingsSheet(
     settings: PdfReaderSettings,
     onChange: ((PdfReaderSettings) -> PdfReaderSettings) -> Unit,
     ocr: PdfReaderOcr,
+    upscaling: PdfReaderUpscaling,
     onRepeatPage: () -> Unit,
     onForceOcr: (Boolean) -> Unit,
     onUseMangaModel: (Boolean) -> Unit,
@@ -77,7 +78,15 @@ internal fun PdfSettingsSheet(
             verticalArrangement = Arrangement.spacedBy(SettingsGroupSpacing),
         ) {
             PdfReadingSettings(settings, onChange) {
-                if (settings.ocrMode != PdfOcrMode.Off) PdfBookOcrSettings(ocr, onRepeatPage, onForceOcr, onUseMangaModel, onRecognizeWholeBook)
+                SettingsSection(title = stringResource(R.string.pdf_ocr_this_book)) {
+                    SettingsSwitchRow(
+                        label = stringResource(R.string.pdf_upscale),
+                        supportingText = stringResource(if (upscaling.hasFailed) R.string.pdf_upscale_failed else R.string.pdf_upscale_description),
+                        checked = upscaling.isEnabled,
+                        onCheckedChange = upscaling::enable,
+                    )
+                    if (settings.ocrMode != PdfOcrMode.Off) PdfBookOcrSettings(ocr, onRepeatPage, onForceOcr, onUseMangaModel, onRecognizeWholeBook)
+                }
             }
         }
     }
@@ -132,30 +141,28 @@ private fun PdfBookOcrSettings(
     onRecognizeWholeBook: () -> Unit,
 ) {
     var confirming by remember { mutableStateOf(false) }
-    SettingsSection(title = stringResource(R.string.pdf_ocr_this_book)) {
-        SettingsSwitchRow(
-            label = stringResource(R.string.pdf_ocr_force),
-            supportingText = stringResource(R.string.pdf_ocr_force_description),
-            checked = ocr.isForced,
-            onCheckedChange = onForce,
+    SettingsSwitchRow(
+        label = stringResource(R.string.pdf_ocr_force),
+        supportingText = stringResource(R.string.pdf_ocr_force_description),
+        checked = ocr.isForced,
+        onCheckedChange = onForce,
+    )
+    SettingsSwitchRow(
+        label = stringResource(R.string.pdf_ocr_manga),
+        supportingText = stringResource(R.string.pdf_ocr_manga_description),
+        checked = ocr.isManga,
+        onCheckedChange = onUseMangaModel,
+    )
+    SettingsActionRow(stringResource(R.string.pdf_ocr_repeat_page), enabled = ocr.repeatedPage == null, onClick = onRepeatPage)
+    val progress = ocr.wholeBook
+    if (progress == null) {
+        SettingsActionRow(stringResource(R.string.pdf_ocr_whole_book), onClick = { confirming = true })
+    } else {
+        SettingsActionRow(
+            stringResource(R.string.pdf_ocr_whole_book_stop),
+            supportingContent = { Text(stringResource(R.string.pdf_ocr_whole_book_progress, progress.done, progress.total)) },
+            onClick = ocr::stopWholeBook,
         )
-        SettingsSwitchRow(
-            label = stringResource(R.string.pdf_ocr_manga),
-            supportingText = stringResource(R.string.pdf_ocr_manga_description),
-            checked = ocr.isManga,
-            onCheckedChange = onUseMangaModel,
-        )
-        SettingsActionRow(stringResource(R.string.pdf_ocr_repeat_page), enabled = ocr.repeatedPage == null, onClick = onRepeatPage)
-        val progress = ocr.wholeBook
-        if (progress == null) {
-            SettingsActionRow(stringResource(R.string.pdf_ocr_whole_book), onClick = { confirming = true })
-        } else {
-            SettingsActionRow(
-                stringResource(R.string.pdf_ocr_whole_book_stop),
-                supportingContent = { Text(stringResource(R.string.pdf_ocr_whole_book_progress, progress.done, progress.total)) },
-                onClick = ocr::stopWholeBook,
-            )
-        }
     }
     if (confirming) HoshiAlertDialog(
         onDismissRequest = { confirming = false },

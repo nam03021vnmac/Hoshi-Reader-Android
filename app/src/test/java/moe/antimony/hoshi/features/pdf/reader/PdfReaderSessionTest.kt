@@ -73,6 +73,7 @@ class PdfReaderSessionTest {
             sizes = List(20) { PdfPageSize(400f, 600f) },
             textLayers = textLayers,
             ocr = PdfReaderOcr(textLayers, models, scope),
+            upscaling = PdfReaderUpscaling(enabled = false, 20, scope, open = { _, _ -> error("It's off") }) {},
             initialPage = page,
             tracker = if (tracked) ReaderStatisticsTracker(emptyMap(), clock = object : ReaderStatisticsClock {
                 override fun currentTimeMillis() = 1_700_000_000_000 + test.testScheduler.currentTime

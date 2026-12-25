@@ -92,6 +92,9 @@ internal class PdfReaderOcr(
     private var wholeBookJob: Job? = null
     private var onChanged: () -> Unit = {}
 
+    /** Told when recognizing the whole book starts and ends. */
+    var onWholeBookRunning: (Boolean) -> Unit = {}
+
     /** Follows the settings and finished downloads. [onChanged] prepares the pages around the current one again. */
     fun start(onChanged: () -> Unit) {
         this.onChanged = onChanged
@@ -163,6 +166,7 @@ internal class PdfReaderOcr(
     fun recognizeWholeBook() {
         if (wholeBook != null) return
         wholeBook = PdfWholeBookProgress(0, textLayers.info.pageCount)
+        onWholeBookRunning(true)
         wholeBookJob = scope.launch {
             try {
                 textLayers.recognizeAll(waitUntilCool) { done, total -> wholeBook = PdfWholeBookProgress(done, total) }
@@ -174,6 +178,7 @@ internal class PdfReaderOcr(
                 error = failure
             } finally {
                 wholeBook = null
+                onWholeBookRunning(false)
             }
         }
     }

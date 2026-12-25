@@ -1575,7 +1575,7 @@
     <string name="pdf_right_to_left">从右向左翻页</string>
     <string name="pdf_right_to_left_description">下一页在左侧，与日文书籍相同。</string>
     <string name="pdf_prefetch_pages">预备相邻页面</string>
-    <string name="pdf_prefetch_pages_description">提前准备当前页前后多少页的文字，以便查词。</string>
+    <string name="pdf_prefetch_pages_description">提前识别文字并提升清晰度的前后页数。</string>
     <string name="pdf_page_of">第 %1$d 页，共 %2$d 页</string>
     <string name="pdf_go_to_page">前往页面</string>
     <string name="pdf_no_outline">此 PDF 没有目录。</string>
@@ -1591,7 +1591,7 @@
     <string name="pdf_ocr_mode_auto_description">识别没有可用文字的页面。</string>
     <string name="pdf_ocr_mode_always_description">识别所有页面，忽略内嵌文字。</string>
     <string name="pdf_ocr_mode_off_description">只能查询内嵌文字。</string>
-    <string name="pdf_ocr_this_book">本书</string>
+    <string name="pdf_ocr_this_book">仅限本书</string>
     <string name="pdf_ocr_force">始终识别文字</string>
     <string name="pdf_ocr_force_description">内嵌文字有误时使用。</string>
     <string name="pdf_ocr_manga">使用漫画模型</string>
@@ -1608,6 +1608,10 @@
     <string name="pdf_ocr_model_size">%1$s · %2$s</string>
     <string name="pdf_ocr_model_later">以后再说</string>
     <string name="pdf_ocr_model_hide">继续阅读</string>
+    <string name="pdf_upscale">图像超分</string>
+    <string name="pdf_upscale_description">在此设备上提升低分辨率扫描页的清晰度。细微的网点和极小的振假名可能会有变化。</string>
+    <string name="pdf_upscale_failed">无法在此设备上提升此页的清晰度。</string>
+    <string name="pdf_upscaling">正在提升页面清晰度…</string>
     <string name="calibre_title" comment="Calibre: title.">Calibre</string>
     <string name="calibre_connect_description" comment="Calibre: connection form footer.">从你自己的 Calibre 内容服务器下载 PDF 和 EPUB 书籍。</string>
     <string name="calibre_server_url_hint" comment="Calibre: example server URL.">http://192.168.1.2:8080</string>

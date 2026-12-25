@@ -59,6 +59,8 @@ import java.util.Locale
 import java.util.UUID
 import moe.antimony.hoshi.features.pdf.importing.PdfImportOutcome
 import moe.antimony.hoshi.features.pdf.importing.PdfImporter
+import moe.antimony.hoshi.features.pdf.reader.upscaleDocument
+import moe.antimony.hoshi.features.pdf.upscale.PageUpscaler
 import moe.antimony.hoshi.features.pdf.importing.isPdf
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.StateFlow
@@ -133,6 +135,7 @@ internal class AndroidBookshelfRepository @Inject constructor(
     private val ttuBookDataConverter: TtuBookDataConverter,
     private val bookCoverThumbnailStore: BookCoverThumbnailStore,
     private val pdfImporter: PdfImporter,
+    private val pageUpscaler: PageUpscaler,
     @param:CacheDir private val cacheDir: File,
     @param:IoDispatcher private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
     @param:DefaultDispatcher private val calculationDispatcher: CoroutineDispatcher = Dispatchers.Default,
@@ -316,9 +319,11 @@ internal class AndroidBookshelfRepository @Inject constructor(
     }
 
     override suspend fun deleteBook(entry: BookEntry) = withContext(ioDispatcher) {
+        val upscaled = bookRepository.pdfFile(entry)?.let(::upscaleDocument)
         hoshiSync.store.deleteBook(entry) {
             bookRepository.loadSasayakiPlayback(entry.root)?.audioUri?.let(::releasePersistedSasayakiAudioUri)
         }
+        if (upscaled != null) pageUpscaler.removeDocument(upscaled)
     }
 
     override suspend fun deleteLocalBook(entry: BookEntry) {

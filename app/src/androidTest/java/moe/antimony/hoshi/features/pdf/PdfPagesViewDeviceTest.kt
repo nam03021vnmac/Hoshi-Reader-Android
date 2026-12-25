@@ -45,6 +45,7 @@ class PdfPagesViewDeviceTest {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private lateinit var document: PdfDocumentFile
     private lateinit var renderer: PdfPageRenderer
+    @Volatile private var replacement: Int? = null
     private lateinit var pages: PdfPagesView
     private val taps = mutableListOf<PdfPageTap?>()
     private val turned = mutableListOf<Int>()
@@ -54,7 +55,10 @@ class PdfPagesViewDeviceTest {
         document = PdfDocumentFile.open(file)
         val sizes = List(document.pageCount) { checkNotNull(document.pageSize(it)) }
         renderer = PdfPageRenderer(scope, Dispatchers.IO.limitedParallelism(1)) { tile, bitmap, region ->
-            document.render(tile.page, bitmap, region, tile.pageWidth, tile.pageHeight)
+            replacement?.let {
+                bitmap.eraseColor(it)
+                true
+            } ?: document.render(tile.page, bitmap, region, tile.pageWidth, tile.pageHeight)
         }
         compose.setContent {
             AndroidView(modifier = Modifier.fillMaxSize(), factory = { context ->
@@ -187,6 +191,27 @@ class PdfPagesViewDeviceTest {
         pinch(zoomed.centerX(), zoomed.centerY(), from = 1_400f, to = 500f)
         assertEquals("The whole page is the smallest size", before.width(), place().width(), 0.5f)
         assertTrue(turned.isEmpty())
+    }
+
+    @Test fun aChangedPageReplacesTheOneOnScreenAlsoWhenZoomed() {
+        val x = pages.width / 2f
+        val y = pages.height / 2f
+        fun color() = screenshot().getPixel(x.toInt(), y.toInt())
+        fun change(color: Int) {
+            replacement = color
+            instrumentation.runOnMain { renderer.redraw(0) }
+            settle()
+        }
+        change(Color.GREEN)
+        assertEquals(Color.GREEN, color())
+        tap(x, y)
+        SystemClock.sleep(60)
+        tap(x, y)
+        settle()
+        change(Color.BLUE)
+        assertTrue(instrumentation.runOnMain { pages.isZoomed })
+        assertEquals(Color.BLUE, color())
+        assertNoBackground(screenshot())
     }
 
     @Test fun aTapHitsTheCharacterThatIsDrawnThere() {

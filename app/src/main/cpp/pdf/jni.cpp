@@ -1,5 +1,5 @@
-// Reads the PDFium values the pdfiumandroid binding doesn't expose: exact page boxes and
-// each character's origin and matrix. libpdfium.so comes from that binding and is already
+// Reads the PDFium values the pdfiumandroid binding doesn't expose: exact page boxes, each
+// character's origin and matrix, and the images on a page. libpdfium.so comes from that binding and is already
 // loaded, so its public C API is looked up here instead of being linked.
 //
 // PDFium isn't thread-safe. Callers hold the same lock as every other PDFium call.
@@ -14,6 +14,14 @@ namespace {
 struct Matrix { float a, b, c, d, e, f; };
 struct Rect { float left, top, right, bottom; };
 
+// FPDF_IMAGEOBJ_METADATA
+struct ImageMetadata {
+    unsigned int width, height;
+    float horizontalDpi, verticalDpi;
+    unsigned int bitsPerPixel;
+    int colorspace, markedContentId;
+};
+
 struct Pdfium {
     int (*countChars)(void*);
     unsigned int (*unicode)(void*, int);
@@ -24,6 +32,13 @@ struct Pdfium {
     int (*matrix)(void*, int, Matrix*);
     int (*pageBox)(void*, Rect*);
     int (*rotation)(void*);
+    int (*countObjects)(void*);
+    void* (*object)(void*, int);
+    int (*objectType)(void*);
+    int (*objectMatrix)(void*, Matrix*);
+    int (*countFormObjects)(void*);
+    void* (*formObject)(void*, unsigned long);
+    int (*imageMetadata)(void*, void*, ImageMetadata*);
     bool ready = false;
 
     Pdfium() {
@@ -37,7 +52,14 @@ struct Pdfium {
             && load(library, "FPDFText_GetCharOrigin", charOrigin)
             && load(library, "FPDFText_GetMatrix", matrix)
             && load(library, "FPDF_GetPageBoundingBox", pageBox)
-            && load(library, "FPDFPage_GetRotation", rotation);
+            && load(library, "FPDFPage_GetRotation", rotation)
+            && load(library, "FPDFPage_CountObjects", countObjects)
+            && load(library, "FPDFPage_GetObject", object)
+            && load(library, "FPDFPageObj_GetType", objectType)
+            && load(library, "FPDFPageObj_GetMatrix", objectMatrix)
+            && load(library, "FPDFFormObj_CountObjects", countFormObjects)
+            && load(library, "FPDFFormObj_GetObject", formObject)
+            && load(library, "FPDFImageObj_GetImageMetadata", imageMetadata);
     }
 
 private:
@@ -60,6 +82,48 @@ jfloatArray floats(JNIEnv* env, const std::vector<jfloat>& values) {
 }
 
 constexpr int kMaxChars = 200'000;
+constexpr int kMaxObjects = 200'000;
+constexpr int kMaxFormDepth = 8;
+constexpr int kImageObject = 3;
+constexpr int kFormObject = 5;
+
+// Applies inner first
+Matrix concat(const Matrix& inner, const Matrix& outer) {
+    return {
+        inner.a * outer.a + inner.b * outer.c, inner.a * outer.b + inner.b * outer.d,
+        inner.c * outer.a + inner.d * outer.c, inner.c * outer.b + inner.d * outer.d,
+        inner.e * outer.a + inner.f * outer.c + outer.e, inner.e * outer.b + inner.f * outer.d + outer.f,
+    };
+}
+
+struct ImageScan {
+    void* page;
+    int objects;
+    std::vector<jfloat> values;
+
+    void visit(void* object, const Matrix& outer, int depth) {
+        if (!object || ++objects > kMaxObjects) return;
+        int type = pdfium().objectType(object);
+        if (type != kImageObject && type != kFormObject) return;
+        Matrix own{};
+        if (!pdfium().objectMatrix(object, &own)) return;
+        Matrix matrix = concat(own, outer);
+        if (type == kFormObject) {
+            if (depth == kMaxFormDepth) return;
+            int count = pdfium().countFormObjects(object);
+            for (int i = 0; i < count && objects <= kMaxObjects; ++i) {
+                visit(pdfium().formObject(object, static_cast<unsigned long>(i)), matrix, depth + 1);
+            }
+            return;
+        }
+        ImageMetadata image{};
+        if (!pdfium().imageMetadata(object, page, &image)) return;
+        values.insert(values.end(), {
+            static_cast<float>(image.width), static_cast<float>(image.height), static_cast<float>(image.bitsPerPixel),
+            matrix.a, matrix.b, matrix.c, matrix.d, matrix.e, matrix.f,
+        });
+    }
+};
 
 }  // namespace
 
@@ -75,6 +139,18 @@ Java_moe_antimony_hoshi_features_pdf_engine_PdfiumNative_pageGeometry(JNIEnv* en
     void* handle = reinterpret_cast<void*>(page);
     if (!pdfium().ready || !pdfium().pageBox(handle, &box)) return nullptr;
     return floats(env, {box.left, box.bottom, box.right, box.top, static_cast<float>(pdfium().rotation(handle))});
+}
+
+// Per image, also in forms: width, height, bits per pixel, then the matrix that places it in user space
+extern "C" JNIEXPORT jfloatArray JNICALL
+Java_moe_antimony_hoshi_features_pdf_engine_PdfiumNative_pageImages(JNIEnv* env, jobject, jlong page) {
+    if (!pdfium().ready) return nullptr;
+    ImageScan scan{reinterpret_cast<void*>(page), 0, {}};
+    int count = pdfium().countObjects(scan.page);
+    for (int i = 0; i < count && scan.objects <= kMaxObjects; ++i) {
+        scan.visit(pdfium().object(scan.page, i), {1, 0, 0, 1, 0, 0}, 0);
+    }
+    return floats(env, scan.values);
 }
 
 extern "C" JNIEXPORT jintArray JNICALL

@@ -196,6 +196,24 @@ class PdfTextLayerProviderTest {
         provider.close()
     }
 
+    @Test fun whileHeldOnlyTheCurrentAndTappedPagesAreRecognized() = runTest {
+        val source = Source()
+        val provider = provider(source, ocr("a"))
+        val book = async { provider.recognizeAll { _, _ -> } }
+        provider.holdPrefetch(true)
+        provider.prefetch(5, 1)
+        advanceUntilIdle()
+        assertTrue(source.recognized.toString(), 5 in source.recognized && 6 !in source.recognized)
+        provider.layer(8)
+        val before = source.recognized.size
+        advanceUntilIdle()
+        assertEquals(before, source.recognized.size)
+        provider.holdPrefetch(false)
+        advanceUntilIdle()
+        assertTrue(book.isCompleted && 6 in source.recognized)
+        provider.close()
+    }
+
     @Test fun thePageIsDroppedWhenNobodyWaitsForItAnymore() = runTest {
         val source = Source().apply { gate = CompletableDeferred() }
         val provider = provider(source, ocr("a"))
