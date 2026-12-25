@@ -18,6 +18,8 @@ Release notes for v1.4.0 and earlier are in [CHANGELOG_ARCHIVE.md](CHANGELOG_ARC
 - Look up words on scanned PDF pages after downloading a text recognition model of about 31 MB. Recognition runs on your device and each page is saved, so it's only recognized once. A separate model is available for manga.
 - Recognize a whole PDF in advance, or recognize a page again when its embedded text is wrong, from the reader's PDF settings.
 - Choose part of any PDF page as the book's cover.
+- Connect to your own Calibre content server from the Sync page and browse, search, sort and filter its books and series from the Books + menu.
+- Download single EPUB and PDF books or whole series from Calibre, with an option to put a series on its own shelf. Interrupted downloads continue where they stopped, and a downloads page lets you cancel or retry them.
 
 ### Changed
 

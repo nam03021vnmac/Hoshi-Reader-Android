@@ -14,18 +14,15 @@ import kotlin.time.TimeSource
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ensureActive
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import moe.antimony.hoshi.features.pdf.PageInferenceGate
 
 /**
  * Lets one page run at a time across all engines and keeps at most one engine loaded. Two model
  * packs side by side, or two pages at once, can exhaust memory while a book switches packs.
  */
 private object OcrRuntime {
-    private val mutex = Mutex()
-
-    // Only used while holding the mutex.
+    // Only used inside the gate.
     private var active: PaddleOcrEngine? = null
 
     val environment: OrtEnvironment by lazy {
@@ -37,7 +34,7 @@ private object OcrRuntime {
 
     /** Requests cancelled while waiting for their turn never run. */
     suspend fun <T> exclusive(block: suspend CoroutineScope.() -> T): T =
-        mutex.withLock { withContext(Dispatchers.Default, block) }
+        PageInferenceGate.shared.recognize { withContext(Dispatchers.Default, block) }
 
     fun activate(engine: PaddleOcrEngine) {
         if (active !== engine) active?.closeModels()

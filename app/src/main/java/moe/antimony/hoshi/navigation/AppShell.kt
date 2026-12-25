@@ -50,6 +50,10 @@ import moe.antimony.hoshi.features.audiobookshelf.AbsBrowserView
 import moe.antimony.hoshi.features.audiobookshelf.AbsItemView
 import moe.antimony.hoshi.features.audiobookshelf.AbsSeriesView
 import moe.antimony.hoshi.features.bookshelf.BookshelfView
+import moe.antimony.hoshi.features.calibre.CalibreBookView
+import moe.antimony.hoshi.features.calibre.CalibreBrowserView
+import moe.antimony.hoshi.features.calibre.CalibreDownloadsView
+import moe.antimony.hoshi.features.calibre.CalibreSeriesView
 import moe.antimony.hoshi.features.diagnostics.DiagnosticsView
 import moe.antimony.hoshi.features.diagnostics.DiagnosticsRecordKind
 import moe.antimony.hoshi.features.dictionary.rememberDictionarySearchSession
@@ -307,6 +311,7 @@ fun AppShell(
                         onPendingImportConsumed = currentOnPendingImportConsumed,
                         onOpenReader = ::openReader,
                         onOpenAudiobookshelf = { booksBackStack.add(AppRoute.AudiobookshelfRoute) },
+                        onOpenCalibre = { booksBackStack.add(AppRoute.CalibreRoute) },
                         layoutSpec = checkNotNull(LocalMainShellLayoutSpec.current),
                         modifier = Modifier.fillMaxSize(),
                     )
@@ -332,6 +337,28 @@ fun AppShell(
                     onClose = ::popRoute,
                     onOpenReader = { openReader(it, false) },
                 )
+                AppRoute.CalibreRoute -> CalibreBrowserView(
+                    onClose = ::popRoute,
+                    onOpenBook = { booksBackStack.add(AppRoute.CalibreBookRoute(it.id, it.title)) },
+                    onOpenSeries = { booksBackStack.add(AppRoute.CalibreSeriesRoute(it.name, it.url)) },
+                    onOpenDownloads = { booksBackStack.add(AppRoute.CalibreDownloadsRoute) },
+                )
+                is AppRoute.CalibreSeriesRoute -> CalibreSeriesView(
+                    name = route.name,
+                    url = route.url,
+                    onClose = ::popRoute,
+                    onOpenBook = { booksBackStack.add(AppRoute.CalibreBookRoute(it.id, it.title)) },
+                    onOpenDownloads = { booksBackStack.add(AppRoute.CalibreDownloadsRoute) },
+                )
+                is AppRoute.CalibreBookRoute -> CalibreBookView(
+                    bookId = route.bookId,
+                    title = route.title,
+                    onClose = ::popRoute,
+                    onOpenSeries = { booksBackStack.add(AppRoute.CalibreSeriesRoute(it, null)) },
+                    onOpenDownloads = { booksBackStack.add(AppRoute.CalibreDownloadsRoute) },
+                    onOpenReader = { openReader(it, false) },
+                )
+                AppRoute.CalibreDownloadsRoute -> CalibreDownloadsView(onClose = ::popRoute)
                 AppRoute.DictionaryRoute -> DictionarySearchView(
                     session = dictionarySession,
                     isActive = selectedTab == MainTab.Dictionary,

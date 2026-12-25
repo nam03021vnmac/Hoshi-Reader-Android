@@ -4,7 +4,10 @@ import moe.antimony.hoshi.features.display.DisplayAccentSource
 import moe.antimony.hoshi.features.reader.LocalReaderHardwareKeyHandler
 import moe.antimony.hoshi.features.reader.ReaderSettingsHostError
 import moe.antimony.hoshi.features.reader.ReaderSettingsHostViewModel
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import android.annotation.SuppressLint
 import android.content.Intent
@@ -25,7 +28,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
+import kotlinx.coroutines.launch
 import moe.antimony.hoshi.features.dictionary.PendingDictionaryLookupRequest
+import moe.antimony.hoshi.features.downloads.BackgroundTransfers
 import moe.antimony.hoshi.features.reader.usesDarkInterface
 import moe.antimony.hoshi.features.reader.usesDarkSystemBarIcons
 import moe.antimony.hoshi.features.sasayaki.SasayakiPlaybackReturnAction
@@ -46,6 +51,7 @@ class MainActivity : AppCompatActivity() {
     private var hardwareKeyEventHandler: ((KeyEvent) -> Boolean)? = null
 
     @Inject lateinit var systemThemeObserver: SystemThemeObserver
+    @Inject internal lateinit var backgroundTransfers: BackgroundTransfers
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -64,6 +70,9 @@ class MainActivity : AppCompatActivity() {
                     profileId = savedInstanceState.getString("pendingDictionaryLookupProfile"),
                 )
             }
+        }
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) { backgroundTransfers.startStoppedAgain() }
         }
         enableEdgeToEdge()
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {

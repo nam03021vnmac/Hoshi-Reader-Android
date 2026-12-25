@@ -89,7 +89,7 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         externalNativeBuild {
             cmake {
-                targets += listOf("hoshidicts_jni", "hoshilocalaudio_jni", "hoshipdf_jni")
+                targets += listOf("hoshidicts_jni", "hoshilocalaudio_jni", "hoshipdf_jni", "hoshiupscale_jni")
             }
         }
     }

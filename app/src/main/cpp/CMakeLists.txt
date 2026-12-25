@@ -33,3 +33,4 @@ target_link_libraries(hoshidicts_jni PRIVATE
 add_subdirectory(localaudio)
 
 add_subdirectory(pdf)
+add_subdirectory(upscale)

@@ -1608,4 +1608,59 @@
     <string name="pdf_ocr_model_size">%1$s · %2$s</string>
     <string name="pdf_ocr_model_later">以后再说</string>
     <string name="pdf_ocr_model_hide">继续阅读</string>
+    <string name="calibre_title" comment="Calibre: title.">Calibre</string>
+    <string name="calibre_connect_description" comment="Calibre: connection form footer.">从你自己的 Calibre 内容服务器下载 PDF 和 EPUB 书籍。</string>
+    <string name="calibre_server_url_hint" comment="Calibre: example server URL.">http://192.168.1.2:8080</string>
+    <string name="calibre_username_optional" comment="Calibre: username field.">用户名（可选）</string>
+    <string name="calibre_library" comment="Calibre: library picker and label.">书库</string>
+    <string name="calibre_check_connection" comment="Calibre: check connection action.">检查连接</string>
+    <string name="calibre_disconnect" comment="Calibre: disconnect action.">断开连接</string>
+    <string name="calibre_disconnect_title" comment="Calibre: disconnect confirmation.">断开与 Calibre 的连接？</string>
+    <string name="calibre_error_not_connected" comment="Calibre: error not connected.">请先连接 Calibre 服务器。</string>
+    <string name="calibre_error_not_calibre" comment="Calibre: error not calibre.">这似乎不是 Calibre 内容服务器。</string>
+    <string name="calibre_error_login_required" comment="Calibre: error login required.">此服务器需要用户名和密码。</string>
+    <string name="calibre_error_login_unsupported" comment="Calibre: error unsupported login.">服务器仅提供在此处不安全的登录方式。请使用 HTTPS，或在 Calibre 中启用 Digest 认证。</string>
+    <string name="calibre_error_search" comment="Calibre: error search syntax.">Calibre 无法解析此搜索。请检查引号或括号是否缺失。</string>
+    <string name="calibre_error_gone" comment="Calibre: error book gone.">此书已不在服务器上。</string>
+    <string name="calibre_error_invalid_response" comment="Calibre: error invalid response.">Calibre 返回了应用无法读取的响应。</string>
+    <string name="calibre_error_settings_storage" comment="Calibre: error storage.">无法在本设备上保存连接。</string>
+    <string name="calibre_error_no_folder" comment="Calibre: error no free folder.">书库中已有多本同名书籍。请重命名或移除其中一本，然后重试。</string>
+    <string name="calibre_error_no_identifier" comment="Calibre: error no uuid.">此书在 Calibre 中没有标识符，无法下载。</string>
+    <string name="calibre_error_wrong_type_format" comment="Calibre: error wrong file type, %1$s is PDF or EPUB.">服务器发送的文件不是有效的 %1$s。</string>
+    <string name="calibre_error_unreadable" comment="Calibre: error unreadable file.">无法打开下载的文件。重试将重新下载。</string>
+    <string name="calibre_search_books" comment="Calibre: book search field.">搜索书籍</string>
+    <string name="calibre_search_series" comment="Calibre: series search field.">搜索系列</string>
+    <string name="calibre_supported_only" comment="Calibre: supported formats filter.">仅 PDF 和 EPUB</string>
+    <string name="calibre_sort_published" comment="Calibre: sort by publication date.">出版日期</string>
+    <string name="calibre_sort_modified" comment="Calibre: sort by modification date.">修改日期</string>
+    <string name="calibre_empty_search" comment="Calibre: no books for search and filters.">没有匹配的书籍。</string>
+    <string name="calibre_empty_series_search" comment="Calibre: no series for search.">没有匹配的系列。</string>
+    <string name="calibre_downloads" comment="Calibre: downloads screen title.">下载</string>
+    <string name="calibre_no_downloads" comment="Calibre: empty downloads screen.">没有下载任务。</string>
+    <string name="calibre_section_active" comment="Calibre: downloads section.">进行中</string>
+    <string name="calibre_section_failed" comment="Calibre: downloads section.">失败</string>
+    <string name="calibre_section_finished" comment="Calibre: downloads section.">已完成</string>
+    <string name="calibre_retry_failed" comment="Calibre: downloads menu.">重试失败的下载</string>
+    <string name="calibre_clear_finished" comment="Calibre: downloads menu.">清除已完成</string>
+    <string name="calibre_cancel_all" comment="Calibre: downloads menu.">全部取消</string>
+    <string name="calibre_cancel_all_title" comment="Calibre: cancel all confirmation.">取消所有下载？</string>
+    <string name="calibre_importing" comment="Calibre: job state.">正在加入书库</string>
+    <string name="calibre_details" comment="Calibre: book detail section.">详细信息</string>
+    <string name="calibre_open_format" comment="Calibre: open button, %1$s is PDF or EPUB.">打开 %1$s</string>
+    <string name="calibre_download_format" comment="Calibre: download button, %1$s is PDF or EPUB.">下载 %1$s</string>
+    <string name="calibre_book_unsupported" comment="Calibre: no supported format.">此书没有 PDF 或 EPUB，无法加入书库。</string>
+    <string name="calibre_download_all" comment="Calibre: series button.">全部下载</string>
+    <string name="calibre_download_missing" comment="Calibre: series button when some volumes are here.">下载缺少的书</string>
+    <string name="calibre_add_to_shelf_format" comment="Calibre: series switch, %1$s is the series.">加入书架“%1$s”</string>
+    <string name="calibre_series_missing_size_format" comment="Calibre: size of missing volumes.">待下载：%1$s</string>
+    <string name="calibre_series_confirm_title" comment="Calibre: series confirmation.">下载此系列？</string>
+    <string name="calibre_series_nothing_title" comment="Calibre: series prompt.">没有可下载的内容</string>
+    <string name="calibre_series_no_space_title" comment="Calibre: series prompt.">空间不足</string>
+    <string name="calibre_series_no_space_format" comment="Calibre: series prompt, %1$s is a size.">下载需要 %1$s，并需另外保留 200 MB。</string>
+    <string name="calibre_series_all_here" comment="Calibre: series prompt.">所有分册都已在书库中。</string>
+    <string name="calibre_series_confirm_format" comment="Calibre: series confirmation, %1$d is a count and %2$s the total size.">待下载：%1$d 本（%2$s）</string>
+    <string name="calibre_series_skipped_format" comment="Calibre: series confirmation, %1$d is a count.">已跳过，没有 PDF 或 EPUB：%1$d 本</string>
+    <string name="calibre_series_running_format" comment="Calibre: series confirmation, %1$d is a count.">正在下载：%1$d 本</string>
+    <string name="credit_realesrgan">Real-ESRGAN animevideov3</string>
+    <string name="credit_mihon_upscale">mihon_img_upscale</string>
 </resources>
