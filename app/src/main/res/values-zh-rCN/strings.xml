@@ -1555,7 +1555,7 @@
         <item quantity="other">%d 本书</item>
     </plurals>
     <string name="ocr_models_title">文字识别</string>
-    <string name="ocr_models_footer">可在扫描页面上查词。识别过程在此设备上完成。</string>
+    <string name="ocr_models_footer">可在扫描页面上查词。识别过程在此设备上完成。漫画模型仅用于在阅读时选择使用它的书籍。</string>
     <string name="ocr_model_standard">标准模型</string>
     <string name="ocr_model_manga">漫画模型</string>
     <string name="ocr_model_not_installed_format">未下载 · %1$s</string>
@@ -1575,7 +1575,7 @@
     <string name="pdf_right_to_left">从右向左翻页</string>
     <string name="pdf_right_to_left_description">下一页在左侧，与日文书籍相同。</string>
     <string name="pdf_prefetch_pages">预备相邻页面</string>
-    <string name="pdf_prefetch_pages_description">提前准备当前页前后多少页的文字，以便查词。</string>
+    <string name="pdf_prefetch_pages_description">提前识别文字并提升清晰度的前后页数。</string>
     <string name="pdf_page_of">第 %1$d 页，共 %2$d 页</string>
     <string name="pdf_go_to_page">前往页面</string>
     <string name="pdf_no_outline">此 PDF 没有目录。</string>
@@ -1585,6 +1585,33 @@
     <string name="pdf_cover_failed">无法保存封面</string>
     <string name="pdf_save_failed">无法读取或保存此 PDF 的部分阅读数据。</string>
     <string name="pdf_statistics_note">翻过带有可读文字的页面时，才会计入字数。</string>
+    <string name="pdf_settings_title">PDF</string>
+    <string name="pdf_ocr_mode">识别文字</string>
+    <string name="pdf_ocr_mode_always">始终</string>
+    <string name="pdf_ocr_mode_auto_description">识别没有可用文字的页面。</string>
+    <string name="pdf_ocr_mode_always_description">识别所有页面，忽略内嵌文字。</string>
+    <string name="pdf_ocr_mode_off_description">只能查询内嵌文字。</string>
+    <string name="pdf_ocr_this_book">仅限本书</string>
+    <string name="pdf_ocr_force">始终识别文字</string>
+    <string name="pdf_ocr_force_description">内嵌文字有误时使用。</string>
+    <string name="pdf_ocr_manga">使用漫画模型</string>
+    <string name="pdf_ocr_manga_description">针对漫画中的文字训练。</string>
+    <string name="pdf_ocr_repeat_page">重新识别此页</string>
+    <string name="pdf_ocr_whole_book">识别所有页面</string>
+    <string name="pdf_ocr_whole_book_message">识别所有没有可用文字的页面，之后可立即查词。可能需要较长时间。请保持书籍打开，已完成的页面会保存。</string>
+    <string name="pdf_ocr_whole_book_start">开始</string>
+    <string name="pdf_ocr_whole_book_stop">停止识别</string>
+    <string name="pdf_ocr_whole_book_progress">正在识别页面 %1$d / %2$d</string>
+    <string name="pdf_ocr_recognizing">正在识别文字…</string>
+    <string name="pdf_ocr_failed">文字识别失败。</string>
+    <string name="pdf_ocr_model_needed">下载此模型后即可在扫描页面上查词。文字识别在此设备上完成。</string>
+    <string name="pdf_ocr_model_size">%1$s · %2$s</string>
+    <string name="pdf_ocr_model_later">以后再说</string>
+    <string name="pdf_ocr_model_hide">继续阅读</string>
+    <string name="pdf_upscale">图像超分</string>
+    <string name="pdf_upscale_description">在此设备上提升低分辨率扫描页的清晰度。细微的网点和极小的振假名可能会有变化。</string>
+    <string name="pdf_upscale_failed">无法在此设备上提升此页的清晰度。</string>
+    <string name="pdf_upscaling">正在提升页面清晰度…</string>
     <string name="calibre_title" comment="Calibre: title.">Calibre</string>
     <string name="calibre_connect_description" comment="Calibre: connection form footer.">从你自己的 Calibre 内容服务器下载 PDF 和 EPUB 书籍。</string>
     <string name="calibre_server_url_hint" comment="Calibre: example server URL.">http://192.168.1.2:8080</string>

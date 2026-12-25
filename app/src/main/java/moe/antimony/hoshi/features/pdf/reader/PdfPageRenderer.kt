@@ -66,7 +66,7 @@ internal object PdfTiles {
 internal class PdfPageRenderer(
     scope: CoroutineScope,
     private val dispatcher: CoroutineDispatcher,
-    private val draw: (tile: PdfTile, bitmap: Bitmap, region: Rect) -> Boolean,
+    private val draw: suspend (tile: PdfTile, bitmap: Bitmap, region: Rect) -> Boolean,
 ) {
     /** Called for every image that's finished. */
     var onChange: () -> Unit = {}
@@ -74,15 +74,21 @@ internal class PdfPageRenderer(
 
     private val images = LinkedHashMap<PdfTile, Bitmap>(32, 0.75f, true)
     private val failed = HashSet<PdfTile>()
+
+    /** Still shown until they're drawn again. */
+    private val outdated = HashSet<PdfTile>()
+    private val revisions = HashMap<Int, Int>()
     private var wanted: List<PdfTile> = emptyList()
     private val wake = Channel<Unit>(Channel.CONFLATED)
     private val worker: Job = scope.launch {
         for (signal in wake) {
             while (true) {
                 // Chosen again after each image, so what has left the screen meanwhile isn't drawn
-                val tile = wanted.firstOrNull { it !in images && it !in failed } ?: break
+                val tile = wanted.firstOrNull { (it !in images || it in outdated) && it !in failed } ?: break
+                val revision = revisions[tile.page]
                 val bitmap = withContext(dispatcher) { render(tile) }
                 if (bitmap == null) failed += tile else images[tile] = bitmap
+                if (revision == revisions[tile.page]) outdated -= tile
                 trim()
                 onChange()
             }
@@ -90,12 +96,21 @@ internal class PdfPageRenderer(
     }
 
     val usedBytes: Long get() = images.keys.sumOf { it.bytes }
-    val isIdle: Boolean get() = wanted.all { it in images || it in failed }
+    val isIdle: Boolean get() = wanted.all { it in images && it !in outdated || it in failed }
 
     fun want(tiles: List<PdfTile>) {
         if (tiles == wanted) return
         wanted = tiles
         failed.retainAll(tiles.toSet())
+        wake.trySend(Unit)
+    }
+
+    /** The page looks different from now on. What's on screen is replaced once the new image is ready. */
+    fun redraw(page: Int) {
+        revisions.merge(page, 1, Int::plus)
+        val keep = wanted.toSet()
+        images.keys.removeAll { it.page == page && it !in keep }
+        outdated += images.keys.filter { it.page == page }
         wake.trySend(Unit)
     }
 
@@ -110,7 +125,7 @@ internal class PdfPageRenderer(
     fun anyWholePage(page: Int): Pair<PdfTile, Bitmap>? =
         images.entries.filter { it.key.page == page && it.key.isWholePage }.maxByOrNull { it.key.pageWidth }?.let { it.key to it.value }
 
-    private fun render(tile: PdfTile): Bitmap? = try {
+    private suspend fun render(tile: PdfTile): Bitmap? = try {
         val bitmap = createBitmap(tile.width, tile.height)
         val region = Rect(tile.left, tile.top, tile.left + tile.width, tile.top + tile.height)
         bitmap.takeIf { draw(tile, it, region) }
@@ -127,6 +142,7 @@ internal class PdfPageRenderer(
             val tile = entries.next().key
             if (tile in keep) continue
             entries.remove()
+            outdated -= tile
             used -= tile.bytes
         }
     }
@@ -134,6 +150,7 @@ internal class PdfPageRenderer(
     /** Drops everything that isn't on screen. */
     fun trimMemory() {
         images.keys.retainAll(wanted.toSet())
+        outdated.retainAll(images.keys)
     }
 
     fun close() {

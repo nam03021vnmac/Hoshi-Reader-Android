@@ -10,10 +10,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SliderDefaults
@@ -36,11 +34,7 @@ import kotlin.math.roundToInt
 import moe.antimony.hoshi.R
 import moe.antimony.hoshi.features.pdf.engine.PdfOutlineEntry
 import moe.antimony.hoshi.features.reader.ReaderBottomPanel
-import moe.antimony.hoshi.features.reader.ReaderSheetIntegerSliderRow
 import moe.antimony.hoshi.features.reader.ReaderSheetSlider
-import moe.antimony.hoshi.features.settings.SettingsGroup
-import moe.antimony.hoshi.features.settings.SettingsMenuRow
-import moe.antimony.hoshi.features.settings.SettingsSwitchRow
 import moe.antimony.hoshi.ui.theme.hoshiSurfaces
 
 /** The outline entry the page belongs to, the last one that starts on or before it. */
@@ -115,45 +109,3 @@ internal fun PdfContentsSheet(page: Int, pageCount: Int, outline: List<PdfOutlin
         }
     }
 }
-
-@Composable
-internal fun PdfSettingsSheet(settings: PdfReaderSettings, onChange: ((PdfReaderSettings) -> PdfReaderSettings) -> Unit, onDismiss: () -> Unit) {
-    ReaderBottomPanel(onDismiss) {
-        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = 20.dp)) {
-            SettingsGroup {
-                SettingsMenuRow(
-                    label = stringResource(R.string.pdf_page_mode),
-                    value = settings.pageMode.label(),
-                    options = PdfPageMode.entries,
-                    isSelected = { it == settings.pageMode },
-                    itemLabel = { it.label() },
-                ) { mode -> onChange { it.copy(pageMode = mode) } }
-                SettingsSwitchRow(
-                    label = stringResource(R.string.pdf_right_to_left),
-                    supportingText = stringResource(R.string.pdf_right_to_left_description),
-                    checked = settings.rightToLeft,
-                    enabled = settings.pageMode == PdfPageMode.Paged,
-                    onCheckedChange = { value -> onChange { it.copy(rightToLeft = value) } },
-                )
-                ReaderSheetIntegerSliderRow(
-                    label = stringResource(R.string.pdf_prefetch_pages),
-                    value = settings.prefetchPages,
-                    range = PdfReaderSettings.PrefetchRange,
-                    onChange = { change -> onChange { it.copy(prefetchPages = change(it.prefetchPages)) } },
-                )
-            }
-            Text(
-                stringResource(R.string.pdf_prefetch_pages_description), Modifier.padding(horizontal = 32.dp),
-                style = MaterialTheme.typography.bodySmall, color = hoshiSurfaces.muted,
-            )
-        }
-    }
-}
-
-@Composable
-private fun PdfPageMode.label() = stringResource(
-    when (this) {
-        PdfPageMode.Paged -> R.string.pdf_page_mode_paged
-        PdfPageMode.Continuous -> R.string.reader_appearance_continuous
-    },
-)

@@ -30,6 +30,9 @@ sealed class PdfOpenException(cause: Throwable? = null) : IOException(cause) {
 
 data class PdfPageSize(val width: Float, val height: Float)
 
+/** An image on a page. [matrix] places the unit square in user space, in PDF order. */
+class PdfPageImage(val width: Int, val height: Int, val isBitonal: Boolean, val matrix: FloatArray)
+
 data class PdfOutlineEntry(val title: String, val depth: Int, val pageIndex: Int?)
 
 /**
@@ -56,6 +59,14 @@ class PdfDocumentFile private constructor(
     }
 
     fun pageGeometry(pageIndex: Int): PdfPageGeometry? = page(pageIndex) { geometry(it) }
+
+    /** Every image the page draws, or null when it can't be read. */
+    fun pageImages(pageIndex: Int): List<PdfPageImage>? = page(pageIndex) { PdfiumNative.pageImages(it.pagePtr) }?.let { values ->
+        List(values.size / 9) { image ->
+            val at = image * 9
+            PdfPageImage(values[at].toInt(), values[at + 1].toInt(), isBitonal = values[at + 2].toInt() == 1, values.copyOfRange(at + 3, at + 9))
+        }
+    }
 
     fun embeddedText(pageIndex: Int): PdfTextLayer? {
         val (raw, geometry) = page(pageIndex) { page ->

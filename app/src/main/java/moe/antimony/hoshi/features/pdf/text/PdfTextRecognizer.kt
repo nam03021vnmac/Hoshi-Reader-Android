@@ -1,26 +1,16 @@
 package moe.antimony.hoshi.features.pdf.text
 
 import android.graphics.Bitmap
-import android.graphics.RectF
+import moe.antimony.hoshi.features.pdf.ocr.OcrLine
 
 /** Recognizes the text of a page image. */
-interface PdfTextRecognizer {
+internal interface PdfTextRecognizer {
     /** Stored as [PdfTextLayer.engine]. Pages cached under another identifier are recognized again. */
     val identifier: String
 
     /** Lines in pixels of [bitmap] from its top left corner. The caller recycles [bitmap] afterwards. */
     suspend fun recognize(bitmap: Bitmap): List<OcrLine>
 }
-
-data class OcrGlyph(val character: String, val rect: RectF)
-
-data class OcrLine(
-    val bounds: RectF,
-    val isVertical: Boolean,
-    val text: String,
-    val confidence: Float,
-    val glyphs: List<OcrGlyph>,
-)
 
 enum class PdfOcrMode {
     /** Recognize pages without usable text of their own. */
@@ -32,7 +22,7 @@ enum class PdfOcrMode {
 }
 
 /** How pages without usable text are handled. */
-data class PdfOcrConfiguration(
+internal data class PdfOcrConfiguration(
     val mode: PdfOcrMode,
     /** Null while the selected model isn't installed. */
     val recognizer: PdfTextRecognizer?,
@@ -47,7 +37,7 @@ data class PdfOcrConfiguration(
 /** The page has no usable text and no recognizer is available. */
 class PdfRecognizerMissingException : IllegalStateException("The OCR model is not installed")
 
-/** The pure part of turning recognized lines into a text layer. */
+/** The only place where recognized lines in pixels become text lines in page space. */
 internal object OcrTextLayerBuilder {
     /** [scale] is pixels per point, [pageHeight] the displayed height in points. */
     fun layer(lines: List<OcrLine>, scale: Float, pageHeight: Float, pageIndex: Int, engine: String): PdfTextLayer =
@@ -57,8 +47,8 @@ internal object OcrTextLayerBuilder {
                     PdfGlyph(
                         glyph.character,
                         PdfRect(
-                            left = glyph.rect.left / scale, bottom = pageHeight - glyph.rect.bottom / scale,
-                            right = glyph.rect.right / scale, top = pageHeight - glyph.rect.top / scale,
+                            left = (glyph.rect.left / scale).toFloat(), bottom = (pageHeight - glyph.rect.bottom / scale).toFloat(),
+                            right = (glyph.rect.right / scale).toFloat(), top = (pageHeight - glyph.rect.top / scale).toFloat(),
                         ),
                     )
                 })

@@ -7,9 +7,13 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import moe.antimony.hoshi.features.pdf.ocr.OcrGlyph
+import moe.antimony.hoshi.features.pdf.ocr.OcrLine
+import moe.antimony.hoshi.features.pdf.ocr.OcrRect
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -131,6 +135,109 @@ class PdfTextLayerProviderTest {
         assertNull(provider.cachedLayer(0))
         assertNotNull(provider.cachedLayer(19))
         provider.close()
+    }
+
+    @Test fun pagesGoingByAreNotRecognized() = runTest {
+        val source = Source()
+        val provider = provider(source, ocr("a"))
+        repeat(8) {
+            provider.prefetch(it, 1)
+            advanceTimeBy(100)
+        }
+        assertTrue(source.recognized.isEmpty())
+        advanceUntilIdle()
+        assertEquals(listOf(7, 8, 6), source.recognized)
+        provider.close()
+    }
+
+    @Test fun aJumpDropsWorkOnThePagesLeftBehind() = runTest {
+        val source = Source().apply { gate = CompletableDeferred() }
+        val provider = provider(source, ocr("a"))
+        provider.prefetch(0, 1)
+        advanceTimeBy(400)
+        assertEquals(listOf(0), source.recognized)
+        provider.prefetch(15, 1)
+        advanceTimeBy(400)
+        assertEquals(listOf(0, 15), source.recognized)
+        source.gate!!.complete(Unit)
+        advanceUntilIdle()
+        assertEquals(listOf(0, 15, 16, 14), source.recognized)
+        assertNull(store.loadLayer(0))
+        provider.close()
+    }
+
+    @Test fun aTurnedPageKeepsTheWorkAlreadyDoneForIt() = runTest {
+        val source = Source()
+        val provider = provider(source, ocr("a"))
+        provider.layer(0)
+        source.gate = CompletableDeferred()
+        provider.prefetch(0, 1)
+        advanceTimeBy(400)
+        provider.prefetch(1, 1)
+        advanceTimeBy(400)
+        source.gate!!.complete(Unit)
+        advanceUntilIdle()
+        assertEquals(listOf(0, 1, 2), source.recognized)
+        provider.close()
+    }
+
+    @Test fun aTappedPageInterruptsTheWholeBookWhichThenGoesOn() = runTest {
+        val source = Source().apply { gate = CompletableDeferred() }
+        val provider = provider(source, ocr("a"), pages = 4)
+        val book = async { provider.recognizeAll { _, _ -> } }
+        runCurrent()
+        val tapped = async { provider.layer(3) }
+        runCurrent()
+        assertEquals(listOf(0, 3), source.recognized)
+        source.gate!!.complete(Unit)
+        assertEquals(3, tapped.await().pageIndex)
+        book.await()
+        assertEquals(listOf(0, 3, 0, 1, 2), source.recognized)
+        provider.close()
+    }
+
+    @Test fun whileHeldOnlyTheCurrentAndTappedPagesAreRecognized() = runTest {
+        val source = Source()
+        val provider = provider(source, ocr("a"))
+        val book = async { provider.recognizeAll { _, _ -> } }
+        provider.holdPrefetch(true)
+        provider.prefetch(5, 1)
+        advanceUntilIdle()
+        assertTrue(source.recognized.toString(), 5 in source.recognized && 6 !in source.recognized)
+        provider.layer(8)
+        val before = source.recognized.size
+        advanceUntilIdle()
+        assertEquals(before, source.recognized.size)
+        provider.holdPrefetch(false)
+        advanceUntilIdle()
+        assertTrue(book.isCompleted && 6 in source.recognized)
+        provider.close()
+    }
+
+    @Test fun thePageIsDroppedWhenNobodyWaitsForItAnymore() = runTest {
+        val source = Source().apply { gate = CompletableDeferred() }
+        val provider = provider(source, ocr("a"))
+        val tapped = async { provider.layer(7) }
+        runCurrent()
+        tapped.cancel()
+        runCurrent()
+        source.gate!!.complete(Unit)
+        advanceUntilIdle()
+        assertNull(store.loadLayer(7))
+        // The recognizer is free again
+        assertEquals(8, provider.layer(8).pageIndex)
+        provider.close()
+    }
+
+    @Test fun recognizedPixelsBecomePointsFromTheBottomLeftCorner() {
+        val glyphs = "吾輩は".mapIndexed { index, character ->
+            OcrGlyph(character.toString(), OcrRect(600.0, 100.0 + index * 40, 640.0, 140.0 + index * 40))
+        }
+        val line = OcrLine(OcrRect(600.0, 100.0, 640.0, 220.0), isVertical = true, text = "吾輩は", confidence = 0.9f, glyphs = glyphs)
+        val layer = OcrTextLayerBuilder.layer(listOf(line), scale = 2f, pageHeight = 600f, pageIndex = 3, engine = "a")
+        assertEquals(PdfTextSource.Ocr, layer.source)
+        assertEquals(PdfRect(300f, 530f, 320f, 550f), layer.lines.single().glyphs.first().rect)
+        assertEquals(PdfTextSource.Empty, OcrTextLayerBuilder.layer(emptyList<OcrLine>(), 2f, 600f, 3, "a").source)
     }
 
     @Test fun countingAlonePrefetchesNoRecognition() = runTest {

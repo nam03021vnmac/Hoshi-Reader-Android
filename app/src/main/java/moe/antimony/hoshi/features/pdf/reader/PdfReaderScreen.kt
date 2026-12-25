@@ -72,6 +72,7 @@ import moe.antimony.hoshi.features.dictionary.withLookupPopupVisualOptions
 import moe.antimony.hoshi.features.display.DisplaySettingsSheet
 import moe.antimony.hoshi.features.pdf.engine.PdfOpenException
 import moe.antimony.hoshi.features.pdf.text
+import moe.antimony.hoshi.features.pdf.text.PdfRecognizerMissingException
 import moe.antimony.hoshi.features.reader.PopupTermNavigationDirection
 import moe.antimony.hoshi.features.reader.PreloadReaderLookupPopupFrame
 import moe.antimony.hoshi.features.reader.ReaderBottomChrome
@@ -307,11 +308,17 @@ private fun PdfReader(
 
     // Pages
 
-    val renderer = remember(session) { PdfPageRenderer(session.scope, Dispatchers.IO.limitedParallelism(1), session.document::render) }
+    val renderer = remember(session) {
+        PdfPageRenderer(session.scope, Dispatchers.IO.limitedParallelism(1)) { tile, bitmap, region ->
+            session.upscaling.draw(tile, bitmap, region) || session.document.render(tile, bitmap, region)
+        }
+    }
     val layout = remember(session) { PdfReaderLayout(context, PdfPagesView(context, session.sizes, renderer)) }
     DisposableEffect(layout) {
         layout.onPopupHostChanged = { popupView = it }
+        session.upscaling.onPageChanged = renderer::redraw
         onDispose {
+            session.upscaling.onPageChanged = {}
             layout.release()
             renderer.close()
         }
@@ -344,8 +351,16 @@ private fun PdfReader(
                 )
             } catch (cancelled: CancellationException) {
                 throw cancelled
-            } catch (_: Exception) {
+            } catch (_: PdfRecognizerMissingException) {
+                if (sheet == null && session.ocr.offerModel()) {
+                    closePopups()
+                    return@launch
+                }
                 null
+            } catch (error: Exception) {
+                closePopups()
+                session.ocr.error = error
+                return@launch
             }
             val rect = scan?.let { layout.pages.toView(it.page, it.result.firstGlyphRect) }
             val found = if (scan == null || rect == null) null else lookup(
@@ -384,6 +399,7 @@ private fun PdfReader(
                 showMenu = false
                 focusMode = true
             }
+            override fun onDisplaySizeChanged(longSide: Int) = session.upscaling.setDisplayLongSide(longSide)
             override fun onViewportMoved() {
                 session.cancelPendingTap()
                 currentClosePopups()
@@ -422,7 +438,12 @@ private fun PdfReader(
             when (event) {
                 Lifecycle.Event.ON_PAUSE -> session.pause()
                 Lifecycle.Event.ON_RESUME -> session.resume()
-                Lifecycle.Event.ON_STOP -> renderer.trimMemory()
+                Lifecycle.Event.ON_START -> session.restart()
+                Lifecycle.Event.ON_STOP -> {
+                    renderer.trimMemory()
+                    session.upscaling.trimMemory()
+                    if (context.findActivity()?.isChangingConfigurations != true) session.stop()
+                }
                 else -> Unit
             }
         }
@@ -467,7 +488,8 @@ private fun PdfReader(
             else -> onClose()
         }
     }
-    val keepScreenOn = ReaderScreenAwake.shouldKeepScreenOn(settings.keepScreenOnWhileReading, sasayakiIsPlaying = false, sasayakiAutoScroll = false)
+    val keepScreenOn = session.ocr.wholeBook != null ||
+        ReaderScreenAwake.shouldKeepScreenOn(settings.keepScreenOnWhileReading, sasayakiIsPlaying = false, sasayakiAutoScroll = false)
     DisposableEffect(context, keepScreenOn) {
         val window = context.findActivity()?.window
         if (keepScreenOn) window?.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
@@ -647,9 +669,15 @@ private fun PdfReader(
                 modifier = Modifier.align(Alignment.BottomCenter),
             )
         }
-        if (session.isLoadingText) Surface(
-            Modifier.align(Alignment.Center), shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainerHigh,
-        ) { Text(stringResource(R.string.loading), Modifier.padding(horizontal = 20.dp, vertical = 12.dp)) }
+        PdfOcrProgress(
+            wholeBook = session.ocr.wholeBook,
+            isRecognizingPage = session.isLoadingText || session.ocr.repeatedPage == session.page,
+            isUpscalingPage = session.upscaling.isBusy,
+            onStopWholeBook = session.ocr::stopWholeBook,
+            modifier = Modifier.align(Alignment.TopCenter).padding(
+                top = 12.dp + if (focusMode) maxOf(cutout, reservedTop) else topPadding + readerTopChromeInfoHeight(chromeSettings.showTitle, readerShowsProgressInTopInfo(chromeSettings)),
+            ),
+        )
         coverNotice?.let { notice ->
             LaunchedEffect(notice) {
                 delay(1_500)
@@ -666,7 +694,30 @@ private fun PdfReader(
             LaunchedEffect(session) { session.loadOutline() }
             PdfContentsSheet(session.page, session.pageCount, session.outline, ::jumpTo) { sheet = null }
         }
-        PdfSheet.Settings -> PdfSettingsSheet(pdfSettings, viewModel::updateSettings) { sheet = null }
+        PdfSheet.Settings -> PdfSettingsSheet(
+            settings = pdfSettings,
+            onChange = viewModel::updateSettings,
+            ocr = session.ocr,
+            upscaling = session.upscaling,
+            onRepeatPage = {
+                sheet = null
+                closePopups()
+                session.ocr.repeat(session.page)
+            },
+            onForceOcr = {
+                closePopups()
+                session.ocr.force(it)
+            },
+            onUseMangaModel = {
+                closePopups()
+                session.ocr.useMangaModel(it)
+            },
+            onRecognizeWholeBook = {
+                sheet = null
+                session.ocr.recognizeWholeBook()
+            },
+            onDismiss = { sheet = null },
+        )
         PdfSheet.Display -> DisplaySettingsSheet(onDismiss = { sheet = null })
         PdfSheet.Statistics -> session.statistics?.let { statistics ->
             ReaderStatisticsSheet(
@@ -681,6 +732,15 @@ private fun PdfReader(
             )
         }
         null -> Unit
+    }
+    session.ocr.missingPack?.let { PdfOcrModelDialog(it, session.ocr::dismissOffer) }
+    session.ocr.error?.let {
+        HoshiAlertDialog(
+            onDismissRequest = { session.ocr.error = null },
+            title = { Text(stringResource(R.string.dialog_error_title)) },
+            text = { ErrorDetailsText(stringResource(R.string.pdf_ocr_failed).withErrorDetails(it)) },
+            confirmButton = { TextButton(onClick = { session.ocr.error = null }) { Text(stringResource(R.string.action_ok)) } },
+        )
     }
     AnkiOperationErrorDialog(ankiError) { ankiError = null }
     AnkiOperationErrorDialog(ankiWarning, R.string.anki_sync_failed) { ankiWarning = null }

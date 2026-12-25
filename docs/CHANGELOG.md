@@ -15,6 +15,9 @@ Release notes for v1.4.0 and earlier are in [CHANGELOG_ARCHIVE.md](CHANGELOG_ARC
 - Import PDF files from the file picker, a folder or another app's **Open with** menu, and find them on your shelves beside your EPUB books.
 - Read PDFs one page at a time or by continuous scrolling, turn pages right to left or left to right, and zoom in on a page.
 - Tap a word in a PDF with embedded text to look it up, listen to it and add it to Anki, including vertical Japanese text.
+- Look up words on scanned PDF pages after downloading a text recognition model of about 31 MB. Recognition runs on your device and each page is saved, so it's only recognized once. A separate model is available for manga.
+- Recognize a whole PDF in advance, or recognize a page again when its embedded text is wrong, from the reader's PDF settings.
+- Sharpen low-resolution scans in a PDF with **Upscale Images** in the reader's PDF settings, on devices with a supported graphics chip. It's off until you turn it on for a book, and fine shading or very small furigana can look different.
 - Choose part of any PDF page as the book's cover.
 - Connect to your own Calibre content server from the Sync page and browse, search, sort and filter its books and series from the Books + menu.
 - Download single EPUB and PDF books or whole series from Calibre, with an option to put a series on its own shelf. Interrupted downloads continue where they stopped, and a downloads page lets you cancel or retry them.

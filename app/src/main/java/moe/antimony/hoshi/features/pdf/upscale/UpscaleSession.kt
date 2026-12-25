@@ -31,6 +31,8 @@ internal class UpscaleSession internal constructor(
     private val lookup: suspend (page: Int) -> UpscaleResult?,
     private val process: suspend (page: Int) -> UpscaleResult,
     private val prefetchAllowed: () -> Boolean,
+    /** Called from the background for every page that has just been upscaled. */
+    private val onReady: (page: Int, image: UpscaledPage) -> Unit = { _, _ -> },
     private val onClose: (UpscaleSession) -> Unit = {},
 ) : Closeable {
     private class Request(val result: CompletableDeferred<UpscaleResult> = CompletableDeferred(), var waiters: Int = 0)
@@ -45,6 +47,9 @@ internal class UpscaleSession internal constructor(
     private val worker = scope.launch {
         for (signal in wake) while (true) if (!runNext()) break
     }
+
+    /** The result if it takes no work, else null. */
+    suspend fun find(page: Int): UpscaleResult? = lookup(page)
 
     /** Upscales a visible page. Interrupts a prefetched page, but not another visible one. */
     suspend fun upscale(page: Int): UpscaleResult {
@@ -110,6 +115,7 @@ internal class UpscaleSession internal constructor(
         } catch (error: Exception) {
             UpscaleResult.Unavailable(error)
         }
+        if (result is UpscaleResult.Ready) onReady(next.page, result.page)
         synchronized(lock) {
             active = null
             // An interrupted page stays in its list and starts over later.

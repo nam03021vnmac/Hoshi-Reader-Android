@@ -236,7 +236,7 @@
     <string name="pdf_right_to_left">Right-to-Left Pages</string>
     <string name="pdf_right_to_left_description">The next page is on the left, as in Japanese books.</string>
     <string name="pdf_prefetch_pages">Prepare Nearby Pages</string>
-    <string name="pdf_prefetch_pages_description">Pages around the current one whose text is prepared for lookup.</string>
+    <string name="pdf_prefetch_pages_description">Pages around the current one that are recognized and upscaled ahead of time.</string>
     <string name="pdf_page_of">Page %1$d of %2$d</string>
     <string name="pdf_go_to_page">Go to Page</string>
     <string name="pdf_no_outline">This PDF has no table of contents.</string>
@@ -246,6 +246,33 @@
     <string name="pdf_cover_failed">Couldn’t Save Cover</string>
     <string name="pdf_save_failed">Some reading data of this PDF couldn’t be read or saved.</string>
     <string name="pdf_statistics_note">Characters are counted when you turn past a page with readable text.</string>
+    <string name="pdf_settings_title">PDF</string>
+    <string name="pdf_ocr_mode">Recognize Text</string>
+    <string name="pdf_ocr_mode_always">Always</string>
+    <string name="pdf_ocr_mode_auto_description">On pages without usable text of their own.</string>
+    <string name="pdf_ocr_mode_always_description">On every page, ignoring embedded text.</string>
+    <string name="pdf_ocr_mode_off_description">Only embedded text can be looked up.</string>
+    <string name="pdf_ocr_this_book">For This Book</string>
+    <string name="pdf_ocr_force">Always Recognize Text</string>
+    <string name="pdf_ocr_force_description">Use this when the book’s embedded text is wrong.</string>
+    <string name="pdf_ocr_manga">Use Manga Model</string>
+    <string name="pdf_ocr_manga_description">Trained to read the lettering in manga.</string>
+    <string name="pdf_ocr_repeat_page">Recognize This Page Again</string>
+    <string name="pdf_ocr_whole_book">Recognize All Pages</string>
+    <string name="pdf_ocr_whole_book_message">Recognizes every page without usable text, so lookups are instant. This can take a while. Keep the book open, finished pages are saved.</string>
+    <string name="pdf_ocr_whole_book_start">Start</string>
+    <string name="pdf_ocr_whole_book_stop">Stop Recognizing</string>
+    <string name="pdf_ocr_whole_book_progress">Recognizing pages %1$d / %2$d</string>
+    <string name="pdf_ocr_recognizing">Recognizing text…</string>
+    <string name="pdf_ocr_failed">Text recognition failed.</string>
+    <string name="pdf_ocr_model_needed">Download this model to look up words on scanned pages. Text is recognized on your device.</string>
+    <string name="pdf_ocr_model_size" comment="Name of a text recognition model, followed by its download size">%1$s · %2$s</string>
+    <string name="pdf_ocr_model_later">Not Now</string>
+    <string name="pdf_ocr_model_hide">Keep Reading</string>
+    <string name="pdf_upscale">Upscale Images</string>
+    <string name="pdf_upscale_description">Sharpens low-resolution scans on this device. Fine shading and very small furigana can look different.</string>
+    <string name="pdf_upscale_failed">This page couldn’t be upscaled on this device.</string>
+    <string name="pdf_upscaling">Upscaling page…</string>
     <string name="bookshelf_read">Read</string>
     <plurals name="bookshelf_card_book_count">
         <item quantity="one">%1$d book</item>
@@ -1646,7 +1673,7 @@
         <item quantity="other">%d books</item>
     </plurals>
     <string name="ocr_models_title">Text Recognition</string>
-    <string name="ocr_models_footer">Look up words on scanned pages. Recognition runs on this device.</string>
+    <string name="ocr_models_footer">Look up words on scanned pages. Recognition runs on this device. The manga model is only used for books set to it while reading.</string>
     <string name="ocr_model_standard">Standard Model</string>
     <string name="ocr_model_manga">Manga Model</string>
     <string name="ocr_model_not_installed_format">Not downloaded · %1$s</string>

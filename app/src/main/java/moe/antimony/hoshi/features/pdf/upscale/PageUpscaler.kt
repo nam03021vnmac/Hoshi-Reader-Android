@@ -91,11 +91,16 @@ internal class PageUpscaler internal constructor(
     @Volatile private var unsupported: UpscaleException? = null
 
     /**
-     * Starts work on a document. [document] identifies this exact file, for example by book, size and
+     * Starts work on a document and reports finished pages to [onReady] from the background. [document] identifies this exact file, for example by book, size and
      * modification time. [displayLongSide] is how large its pages appear in pixels; open a new session
      * when that changes. Close the session with the reader.
      */
-    fun open(document: String, displayLongSide: Int, source: UpscalePageSource): UpscaleSession {
+    fun open(
+        document: String,
+        displayLongSide: Int,
+        source: UpscalePageSource,
+        onReady: (page: Int, image: UpscaledPage) -> Unit = { _, _ -> },
+    ): UpscaleSession {
         val decisions = ConcurrentHashMap<Int, UpscaleDecision>()
         val failures = ConcurrentHashMap<Int, UpscaleResult.Unavailable>()
 
@@ -129,7 +134,7 @@ internal class PageUpscaler internal constructor(
             }
         }
 
-        return UpscaleSession(scope, ::lookup, ::process, prefetchAllowed) { session ->
+        return UpscaleSession(scope, ::lookup, ::process, prefetchAllowed, onReady) { session ->
             sessions -= session
             if (sessions.isEmpty()) releaseEngine()
         }.also { sessions += it }

@@ -3,8 +3,10 @@ package moe.antimony.hoshi.features.pdf
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.PointF
 import android.os.Debug
 import android.os.SystemClock
+import android.view.InputDevice
 import android.view.MotionEvent
 import android.view.ViewGroup
 import android.widget.FrameLayout
@@ -15,6 +17,7 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.graphics.createBitmap
 import androidx.test.platform.app.InstrumentationRegistry
 import java.io.File
+import kotlin.math.hypot
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -25,6 +28,7 @@ import moe.antimony.hoshi.features.pdf.reader.PdfPageRenderer
 import moe.antimony.hoshi.features.pdf.reader.PdfPageTap
 import moe.antimony.hoshi.features.pdf.reader.PdfPagesListener
 import moe.antimony.hoshi.features.pdf.reader.PdfPagesView
+import moe.antimony.hoshi.features.pdf.text.PdfGlyphRef
 import moe.antimony.hoshi.features.pdf.text.PdfTextScanner
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -41,6 +45,7 @@ class PdfPagesViewDeviceTest {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private lateinit var document: PdfDocumentFile
     private lateinit var renderer: PdfPageRenderer
+    @Volatile private var replacement: Int? = null
     private lateinit var pages: PdfPagesView
     private val taps = mutableListOf<PdfPageTap?>()
     private val turned = mutableListOf<Int>()
@@ -50,7 +55,10 @@ class PdfPagesViewDeviceTest {
         document = PdfDocumentFile.open(file)
         val sizes = List(document.pageCount) { checkNotNull(document.pageSize(it)) }
         renderer = PdfPageRenderer(scope, Dispatchers.IO.limitedParallelism(1)) { tile, bitmap, region ->
-            document.render(tile.page, bitmap, region, tile.pageWidth, tile.pageHeight)
+            replacement?.let {
+                bitmap.eraseColor(it)
+                true
+            } ?: document.render(tile.page, bitmap, region, tile.pageWidth, tile.pageHeight)
         }
         compose.setContent {
             AndroidView(modifier = Modifier.fillMaxSize(), factory = { context ->
@@ -114,6 +122,37 @@ class PdfPagesViewDeviceTest {
         settle()
     }
 
+    /** Two fingers above and below a point. Android ignores pinches with less than 27 mm between them. */
+    private fun pinch(x: Float, y: Float, from: Float, to: Float) {
+        val started = SystemClock.uptimeMillis()
+        fun fingers(action: Int, distance: Float, count: Int = 2) = instrumentation.runOnMain {
+            val properties = Array(count) { MotionEvent.PointerProperties().apply { id = it; toolType = MotionEvent.TOOL_TYPE_FINGER } }
+            val places = Array(count) {
+                MotionEvent.PointerCoords().apply {
+                    this.x = x
+                    this.y = y + (if (it == 0) -distance else distance) / 2
+                    pressure = 1f
+                    size = 1f
+                }
+            }
+            val event = MotionEvent.obtain(
+                started, SystemClock.uptimeMillis(), action, count, properties, places, 0, 0, 1f, 1f, 0, 0, InputDevice.SOURCE_TOUCHSCREEN, 0,
+            )
+            (pages.parent as FrameLayout).dispatchTouchEvent(event)
+            event.recycle()
+        }
+        val second = 1 shl MotionEvent.ACTION_POINTER_INDEX_SHIFT
+        fingers(MotionEvent.ACTION_DOWN, from, count = 1)
+        fingers(MotionEvent.ACTION_POINTER_DOWN or second, from)
+        for (step in 1..20) {
+            SystemClock.sleep(12)
+            fingers(MotionEvent.ACTION_MOVE, from + (to - from) * step / 20)
+        }
+        fingers(MotionEvent.ACTION_POINTER_UP or second, to)
+        fingers(MotionEvent.ACTION_UP, to, count = 1)
+        settle()
+    }
+
     private fun screenshot(): Bitmap = instrumentation.runOnMain {
         createBitmap(pages.width, pages.height).also { (pages.parent as FrameLayout).draw(Canvas(it)) }
     }
@@ -122,6 +161,57 @@ class PdfPagesViewDeviceTest {
         val edges = (0 until shot.width step 3).flatMap { listOf(shot.getPixel(it, 0), shot.getPixel(it, shot.height - 1)) } +
             (0 until shot.height step 3).flatMap { listOf(shot.getPixel(0, it), shot.getPixel(shot.width - 1, it)) }
         assertEquals(0, edges.count { it == Color.MAGENTA })
+    }
+
+    @Test fun twoFingersZoomAroundTheirMiddleAndBack() {
+        val layer = checkNotNull(document.embeddedText(0))
+        // Away from the edges, where the page is held in place
+        val middle = PointF(pages.width / 2f, pages.height / 2f)
+        val target = layer.lines.flatMapIndexed { line, content -> content.glyphs.indices.map { PdfGlyphRef(line, it) } }
+            .filter { !layer.lines[it.line].isRuby }
+            .minBy { ref ->
+                val place = instrumentation.runOnMain { checkNotNull(pages.toView(0, layer.lines[ref.line].glyphs[ref.glyph].rect)) }
+                hypot(place.centerX() - middle.x, place.centerY() - middle.y)
+            }
+        val glyph = layer.lines[target.line].glyphs[target.glyph].rect
+        fun place() = instrumentation.runOnMain { checkNotNull(pages.toView(0, glyph)) }
+        val before = place()
+        pinch(before.centerX(), before.centerY(), from = 600f, to = 1_400f)
+        val zoomed = place()
+        val factor = zoomed.width() / before.width()
+        // The fingers have to move apart a little before it counts as a pinch
+        assertTrue("$factor", factor in 1.8f..2.4f)
+        assertEquals(before.centerX(), zoomed.centerX(), before.height())
+        assertEquals(before.centerY(), zoomed.centerY(), before.height())
+        assertTrue(turned.isEmpty())
+        tap(zoomed.centerX(), zoomed.centerY())
+        compose.waitUntil(2_000) { taps.isNotEmpty() }
+        val tap = checkNotNull(taps.single())
+        assertEquals(target, PdfTextScanner.hitTest(layer, tap.x, tap.y))
+        pinch(zoomed.centerX(), zoomed.centerY(), from = 1_400f, to = 500f)
+        assertEquals("The whole page is the smallest size", before.width(), place().width(), 0.5f)
+        assertTrue(turned.isEmpty())
+    }
+
+    @Test fun aChangedPageReplacesTheOneOnScreenAlsoWhenZoomed() {
+        val x = pages.width / 2f
+        val y = pages.height / 2f
+        fun color() = screenshot().getPixel(x.toInt(), y.toInt())
+        fun change(color: Int) {
+            replacement = color
+            instrumentation.runOnMain { renderer.redraw(0) }
+            settle()
+        }
+        change(Color.GREEN)
+        assertEquals(Color.GREEN, color())
+        tap(x, y)
+        SystemClock.sleep(60)
+        tap(x, y)
+        settle()
+        change(Color.BLUE)
+        assertTrue(instrumentation.runOnMain { pages.isZoomed })
+        assertEquals(Color.BLUE, color())
+        assertNoBackground(screenshot())
     }
 
     @Test fun aTapHitsTheCharacterThatIsDrawnThere() {
