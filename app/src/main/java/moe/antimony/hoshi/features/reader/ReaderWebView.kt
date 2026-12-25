@@ -91,21 +91,12 @@ import moe.antimony.hoshi.features.audio.AudioSettings
 import moe.antimony.hoshi.features.audio.withLocalizedSourceNames
 import moe.antimony.hoshi.features.audio.WordAudioPlayer
 import moe.antimony.hoshi.features.anki.AnkiViewModel
-import moe.antimony.hoshi.features.anki.withAnkiMiningContext
 import moe.antimony.hoshi.features.anki.AnkiOperationErrorDialog
-import moe.antimony.hoshi.features.dictionary.DictionaryImageRequestHandler
 import moe.antimony.hoshi.features.dictionary.lookupOptions
 import moe.antimony.hoshi.features.dictionary.DictionarySettings
-import moe.antimony.hoshi.features.dictionary.LookupPopupAssets
-import moe.antimony.hoshi.features.dictionary.LookupPopupHtml
 import moe.antimony.hoshi.features.dictionary.LookupPopupItem
-import moe.antimony.hoshi.features.dictionary.LookupPopupOptions
-import moe.antimony.hoshi.features.dictionary.closeChildPopupsAndClearSelection
-import moe.antimony.hoshi.features.dictionary.closeChildPopupsForScrolledParent
 import moe.antimony.hoshi.features.dictionary.clearPopupSelectionHighlights
 import moe.antimony.hoshi.features.dictionary.createLookupPopupItem
-import moe.antimony.hoshi.features.dictionary.dismissPopupAt
-import moe.antimony.hoshi.features.dictionary.openPopupExternalLink
 import moe.antimony.hoshi.features.dictionary.withLookupPopupVisualOptions
 import moe.antimony.hoshi.features.display.DisplaySettingsSheet
 import moe.antimony.hoshi.features.sasayaki.BookSasayakiPlaybackRepository
@@ -349,85 +340,31 @@ fun ReaderWebView(
         }
     }
     val lookupPopups = stateHolder.lookupPopups
-    var readerPopupHistories by remember { mutableStateOf<Map<String, ReaderPopupHistoryCounts>>(emptyMap()) }
     var rootSelectionHighlight by remember { mutableStateOf<ReaderRootSelectionHighlight?>(null) }
     val ankiViewModel: AnkiViewModel = hiltViewModel()
     val ankiUiState by ankiViewModel.popupUiState.collectAsStateWithLifecycle()
-    val popupAssets = remember(context) { LookupPopupAssets.load(context) }
-    val readerPopupBridgeHolder = remember { ReaderLookupPopupBridgeCallbackHolder() }
+    val popupSession = remember(context, dictionaryRepository, ankiViewModel) {
+        ReaderLookupPopupSession(context, dictionaryRepository, ankiViewModel)
+    }
     val popupDarkMode = effectiveSettings.usesDarkInterface(systemDarkTheme)
     val popupContentLanguageProfile = contentLanguageProfile
     val progressDisplay = readerProgressDisplay(contentLanguageProfile)
-    val noAudioFoundText = stringResource(R.string.audio_no_audio_found)
-    val audioLoadingText = stringResource(R.string.loading)
     val popupAudioSettings = audioSettings.withLocalizedSourceNames()
-    val readerPopupIframeDocument = remember(
-        dictionaryStyles,
-        dictionarySettings,
-        effectiveSettings.popupSwipeToDismiss,
-        effectiveSettings.popupSwipeThreshold,
-        effectiveSettings.popupReducedMotionScrolling,
-        effectiveSettings.popupReducedMotionScrollPercent,
-        effectiveSettings.popupReducedMotionSwipeThreshold,
-        popupAudioSettings,
-        ankiUiState.popupSettings,
-        fontManager,
-        fontLibraryState.revision,
-        effectiveSettings.popupScale,
-        popupContentLanguageProfile,
-        noAudioFoundText,
-        audioLoadingText,
-    ) {
-        LookupPopupHtml.renderIframeDocument(
-            assets = null,
-            assetVersion = popupAssets.hashCode(),
-            dictionaryStyles = dictionaryStyles,
-            settings = dictionarySettings,
-            swipeToDismiss = effectiveSettings.popupSwipeToDismiss,
-            swipeThreshold = effectiveSettings.popupSwipeThreshold,
-            reducedMotionScrolling = effectiveSettings.popupReducedMotionScrolling,
-            reducedMotionScrollPercent = effectiveSettings.popupReducedMotionScrollPercent,
-            reducedMotionSwipeThreshold = effectiveSettings.popupReducedMotionSwipeThreshold,
-            audioSettings = popupAudioSettings,
-            noAudioFoundText = noAudioFoundText,
-            audioLoadingText = audioLoadingText,
-            ankiSettings = ankiUiState.popupSettings,
-            fontFaceCss = fontManager.popupFontFaceCss(),
-            popupScale = effectiveSettings.popupScale,
-            contentLanguageProfile = popupContentLanguageProfile,
-        )
-    }
-    val currentReaderPopupIframeDocument = rememberUpdatedState(readerPopupIframeDocument)
-    val readerPopupIframeUrl = remember(readerPopupIframeDocument) {
-        readerLookupPopupIframeUrl(readerPopupIframeDocument.hashCode())
-    }
+    val popupFrame = rememberReaderLookupPopupFrame(
+        settings = effectiveSettings,
+        dictionaryStyles = dictionaryStyles,
+        dictionarySettings = dictionarySettings,
+        audioSettings = popupAudioSettings,
+        ankiSettings = ankiUiState.popupSettings,
+        contentLanguageProfile = popupContentLanguageProfile,
+        dictionaryRepository = dictionaryRepository,
+        audioRequestHandler = appContainer.audioRequestHandler,
+        fontManager = fontManager,
+        fontRevision = fontLibraryState.revision,
+    )
     val readerPageRestoring = stateHolder.isWebViewRestoring
     RefreshAnkiPopupDuplicates(webView, ankiViewModel, ankiUiState.popupSettings.useAnkiConnect && !readerPageRestoring)
-    LaunchedEffect(webView, readerPopupIframeUrl, readerPageRestoring) {
-        if (readerPageRestoring) return@LaunchedEffect
-        webView?.evaluateJavascript(
-            """
-                (function() {
-                  var iframeUrl = ${readerJavaScriptStringLiteral(readerPopupIframeUrl)};
-                  window.__hoshiReaderPopupIframeUrl = iframeUrl;
-                  if (window.hoshiReaderPopupHost) {
-                    window.hoshiReaderPopupHost.preloadIdleRootFrame(iframeUrl);
-                  }
-                })();
-            """.trimIndent(),
-            null,
-        )
-    }
-    val readerPopupResourceHandler = remember(context, popupAssets, fontManager, dictionaryRepository) {
-        ReaderLookupPopupResourceHandler(
-            context = context.applicationContext,
-            assets = popupAssets,
-            fontManager = fontManager,
-            audioRequestHandler = appContainer.audioRequestHandler,
-            imageRequestHandler = DictionaryImageRequestHandler(dictionaryRepository::dictionaryMedia),
-            iframeDocument = { currentReaderPopupIframeDocument.value },
-        )
-    }
+    PreloadReaderLookupPopupFrame(webView, popupFrame.url, readerPageRestoring)
     val themedLookupPopups = remember(
         lookupPopups,
         popupDarkMode,
@@ -672,25 +609,16 @@ fun ReaderWebView(
             selection = selection,
             dictionaryStyles = dictionaryStyles,
             lookup = { text, maxResults, scanLength -> dictionaryRepository.lookup(text, maxResults, scanLength, dictionarySettings.lookupOptions()) },
-            options = LookupPopupOptions(
-                isVertical = effectiveSettings.verticalWriting,
-                isFullWidth = effectiveSettings.popupFullWidth,
-                width = effectiveSettings.popupWidth,
-                height = effectiveSettings.popupHeight,
-                swipeToDismiss = effectiveSettings.popupSwipeToDismiss,
-                swipeThreshold = effectiveSettings.popupSwipeThreshold,
-                reducedMotionScrolling = effectiveSettings.popupReducedMotionScrolling,
-                reducedMotionScrollPercent = effectiveSettings.popupReducedMotionScrollPercent,
-                reducedMotionSwipeThreshold = effectiveSettings.popupReducedMotionSwipeThreshold,
-                popupScale = effectiveSettings.popupScale,
-                popupActionBar = effectiveSettings.popupActionBar,
+            options = readerLookupPopupOptions(
+                settings = effectiveSettings,
                 dictionarySettings = dictionarySettings,
-                darkMode = popupDarkMode,
-                eInkMode = effectiveSettings.eInkMode,
                 audioSettings = audioSettings,
+                darkMode = popupDarkMode,
                 documentTitle = book.title,
                 coverPath = sasayakiCoverFile?.absolutePath,
                 contentLanguageProfile = popupContentLanguageProfile,
+                isVertical = effectiveSettings.verticalWriting,
+                isFullWidth = effectiveSettings.popupFullWidth,
             ),
         )?.let { (popup, highlightCount) ->
             popup.copy(sasayakiCue = sasayakiCueForSelection(selection), readerChapterIndex = selection.chapterIndex ?: readerPosition.displayedPosition.index) to highlightCount
@@ -700,22 +628,11 @@ fun ReaderWebView(
             selection = selection,
             dictionaryStyles = dictionaryStyles,
             lookup = { text, maxResults, scanLength -> dictionaryRepository.lookup(text, maxResults, scanLength, dictionarySettings.lookupOptions()) },
-            options = LookupPopupOptions(
-                isVertical = false,
-                isFullWidth = false,
-                width = effectiveSettings.popupWidth,
-                height = effectiveSettings.popupHeight,
-                swipeToDismiss = effectiveSettings.popupSwipeToDismiss,
-                swipeThreshold = effectiveSettings.popupSwipeThreshold,
-                reducedMotionScrolling = effectiveSettings.popupReducedMotionScrolling,
-                reducedMotionScrollPercent = effectiveSettings.popupReducedMotionScrollPercent,
-                reducedMotionSwipeThreshold = effectiveSettings.popupReducedMotionSwipeThreshold,
-                popupScale = effectiveSettings.popupScale,
-                popupActionBar = effectiveSettings.popupActionBar,
+            options = readerLookupPopupOptions(
+                settings = effectiveSettings,
                 dictionarySettings = dictionarySettings,
-                darkMode = popupDarkMode,
-                eInkMode = effectiveSettings.eInkMode,
                 audioSettings = audioSettings,
+                darkMode = popupDarkMode,
                 documentTitle = book.title,
                 coverPath = sasayakiCoverFile?.absolutePath,
                 contentLanguageProfile = popupContentLanguageProfile,
@@ -787,8 +704,7 @@ fun ReaderWebView(
     }
     fun setLookupPopups(nextPopups: List<LookupPopupItem>) {
         val activeIds = nextPopups.mapTo(mutableSetOf()) { it.id }
-        readerPopupBridgeHolder.discardLookupRedirectsExcept(activeIds)
-        readerPopupHistories = readerPopupHistories.filterKeys(activeIds::contains)
+        popupSession.retain(activeIds)
         rootSelectionHighlight = rootSelectionHighlight?.takeIf { highlight ->
             highlight.popupId == null || highlight.popupId in activeIds
         }
@@ -974,60 +890,19 @@ fun ReaderWebView(
         cancelReaderAutoPage()
         stateHolder.enterFocusModeForReaderInteraction()
     }
-    fun replyReaderPopupMessage(popupId: String, messageId: String, bodyJson: String) {
-        webView?.evaluateJavascript(
-            """
-                window.hoshiReaderPopupHost &&
-                window.hoshiReaderPopupHost.resolveMessage(${readerJavaScriptStringLiteral(popupId)}, ${readerJavaScriptStringLiteral(messageId)}, $bodyJson)
-            """.trimIndent(),
-            null,
-        )
-    }
-    fun highlightReaderPopupSelection(popupId: String, highlightCount: Int) {
-        webView?.evaluateJavascript(
-            """
-                window.hoshiReaderPopupHost &&
-                window.hoshiReaderPopupHost.highlightSelection(${readerJavaScriptStringLiteral(popupId)}, $highlightCount)
-            """.trimIndent(),
-            null,
-        )
-    }
-    fun popupIndex(popupId: String): Int =
-        stateHolder.lookupPopups.indexOfFirst { it.id == popupId }
-
+    val popupHost = ReaderLookupPopupHost(
+        webView = { webView },
+        popups = { stateHolder.lookupPopups },
+        setPopups = ::setLookupPopups,
+        dismissRootPopup = ::dismissRootLookupPopup,
+        lookupChildPopup = ::lookupChildPopup,
+        onAnkiError = { ankiOperationError = it },
+    )
     fun popupById(popupId: String): LookupPopupItem? =
         stateHolder.lookupPopups.firstOrNull { it.id == popupId }
 
     fun handleReaderPopupBridgeMessage(message: ReaderLookupPopupBridgeMessage) {
         when (message) {
-            is ReaderLookupPopupBridgeMessage.OpenLink -> context.openPopupExternalLink(message.url)
-            is ReaderLookupPopupBridgeMessage.TapOutside -> {
-                val index = popupIndex(message.popupId).takeIf { it >= 0 } ?: return
-                setLookupPopups(closeChildPopupsAndClearSelection(stateHolder.lookupPopups, index))
-            }
-            is ReaderLookupPopupBridgeMessage.SwipeDismiss -> {
-                val index = popupIndex(message.popupId).takeIf { it >= 0 } ?: return
-                if (index == 0) {
-                    dismissRootLookupPopup()
-                } else {
-                    setLookupPopups(dismissPopupAt(stateHolder.lookupPopups, index))
-                }
-            }
-            is ReaderLookupPopupBridgeMessage.TextSelected -> {
-                val index = popupIndex(message.popupId).takeIf { it >= 0 } ?: return
-                val nextPopups = stateHolder.lookupPopups.take(index + 1)
-                val lookup = lookupChildPopup(message.selection)
-                if (lookup == null) {
-                    highlightReaderPopupSelection(message.popupId, 0)
-                    return
-                }
-                val (childPopup, highlightCount) = lookup
-                setLookupPopups(nextPopups + childPopup)
-                highlightReaderPopupSelection(message.popupId, highlightCount)
-            }
-            is ReaderLookupPopupBridgeMessage.PlayWordAudio -> {
-                WordAudioPlayer.get(context).play(message.url, message.mode)
-            }
             is ReaderLookupPopupBridgeMessage.MineEntry -> {
                 val popup = popupById(message.popupId) ?: return
                 val messageId = message.messageId ?: return
@@ -1043,7 +918,7 @@ fun ReaderWebView(
                 stateHolder.startLookupMining(
                     readerScope = scope,
                     popupId = message.popupId,
-                    onResult = { mined -> replyReaderPopupMessage(message.popupId, messageId, mined.toString()) },
+                    onResult = { mined -> popupSession.reply(popupHost, message.popupId, messageId, mined.toString()) },
                 ) {
                     var generated: File? = null
                     var exportedAudiobook: File? = null
@@ -1079,96 +954,6 @@ fun ReaderWebView(
                     }
                 }
             }
-            is ReaderLookupPopupBridgeMessage.DuplicateCheck -> {
-                val miningContext = popupById(message.popupId)?.state?.ankiContext ?: return
-                ankiViewModel.duplicateStatesAsync(message.valuesByHandlebar.withAnkiMiningContext(miningContext)) { states ->
-                    replyReaderPopupMessage(message.popupId, message.messageId ?: return@duplicateStatesAsync, readerPopupAnkiDuplicatesJson(states))
-                }
-            }
-            is ReaderLookupPopupBridgeMessage.ShowNotes -> {
-                val miningContext = popupById(message.popupId)?.state?.ankiContext ?: return
-                ankiViewModel.showNotesAsync(
-                    message.formatId,
-                    message.valuesByHandlebar.withAnkiMiningContext(miningContext),
-                    onError = { ankiOperationError = it },
-                ) { shown ->
-                    replyReaderPopupMessage(message.popupId, message.messageId ?: return@showNotesAsync, shown.toString())
-                }
-            }
-            is ReaderLookupPopupBridgeMessage.LookupRedirect -> {
-                val messageId = message.messageId ?: return
-                val popup = popupById(message.popupId)
-                if (popup?.resultKey != message.resultKey) {
-                    replyReaderPopupMessage(message.popupId, messageId, "null")
-                    return
-                }
-                val results = dictionaryRepository.lookup(
-                    message.query,
-                    popup.state.dictionarySettings.maxResults,
-                    popup.state.dictionarySettings.scanLength,
-                    popup.state.dictionarySettings.lookupOptions(),
-                )
-                val first = results.firstOrNull()?.let(LookupPopupHtml::entryJsonString)
-                val resultKey = nextLookupPopupResultKey()
-                val response = readerPopupBridgeHolder.prepareLookupRedirect(message, results.size, first, resultKey) {
-                    if (popupById(popup.id)?.resultKey != popup.resultKey) return@prepareLookupRedirect
-                    setLookupPopups(
-                        stateHolder.lookupPopups.map { existing ->
-                            if (existing.id == message.popupId) {
-                                existing.copy(
-                                    resultKey = resultKey,
-                                    redirectFirstEntryJson = first,
-                                    state = existing.state.copy(results = results),
-                                )
-                            } else {
-                                existing
-                            }
-                        },
-                    )
-                    val current = readerPopupHistories[message.popupId] ?: ReaderPopupHistoryCounts()
-                    readerPopupHistories = readerPopupHistories + (
-                        message.popupId to current.copy(
-                            backCount = current.backCount + 1,
-                            forwardCount = 0,
-                        )
-                        )
-                }
-                replyReaderPopupMessage(message.popupId, messageId, response)
-            }
-            is ReaderLookupPopupBridgeMessage.LookupRedirectCommitted -> readerPopupBridgeHolder.commitLookupRedirect(message)
-            is ReaderLookupPopupBridgeMessage.KanjiRedirect -> {
-                val result = dictionaryRepository.lookupKanji(message.kanji)
-                replyReaderPopupMessage(
-                    message.popupId,
-                    message.messageId ?: return,
-                    if (result.entries.isEmpty()) "null" else LookupPopupHtml.kanjiJsonString(result),
-                )
-            }
-            is ReaderLookupPopupBridgeMessage.KanjiRedirectCommitted -> {
-                if (popupById(message.popupId)?.resultKey != message.resultKey) return
-                val current = readerPopupHistories[message.popupId] ?: ReaderPopupHistoryCounts()
-                readerPopupHistories = readerPopupHistories + (
-                    message.popupId to current.copy(
-                        backCount = current.backCount + 1,
-                        forwardCount = 0,
-                    )
-                )
-            }
-            is ReaderLookupPopupBridgeMessage.GetEntry -> {
-                val entryJson = popupById(message.popupId)?.takeIf { it.resultKey == message.resultKey }?.entryJson(message.index)
-                replyReaderPopupMessage(message.popupId, message.messageId ?: return, entryJson ?: "null")
-            }
-            is ReaderLookupPopupBridgeMessage.PopupScrolled -> {
-                val index = popupIndex(message.popupId).takeIf { it >= 0 } ?: return
-                setLookupPopups(closeChildPopupsForScrolledParent(stateHolder.lookupPopups, index))
-            }
-            is ReaderLookupPopupBridgeMessage.ScrollState,
-            is ReaderLookupPopupBridgeMessage.SourceHistoryRestored -> Unit
-            is ReaderLookupPopupBridgeMessage.HistoryNavigated -> {
-                if (popupById(message.popupId)?.resultKey != message.resultKey) return
-                readerPopupHistories = readerPopupHistories + (message.popupId to message.counts)
-            }
-            is ReaderLookupPopupBridgeMessage.ContentReady -> Unit
             is ReaderLookupPopupBridgeMessage.TtsReplaySentence,
             is ReaderLookupPopupBridgeMessage.TtsTogglePlayback,
             is ReaderLookupPopupBridgeMessage.TtsPlayForward -> {
@@ -1214,9 +999,10 @@ fun ReaderWebView(
                     closeLookupPopupsAndSelection()
                 }
             }
+            else -> popupSession.handle(message, popupHost)
         }
     }
-    readerPopupBridgeHolder.callbacks = ReaderLookupPopupBridgeCallbacks(::handleReaderPopupBridgeMessage)
+    popupSession.bridge.callbacks = ReaderLookupPopupBridgeCallbacks(::handleReaderPopupBridgeMessage)
     val handleTextSelected: (ReaderSelectionData, (Int, (List<ReaderSelectionRect>) -> Unit) -> Unit) -> Unit = { selection, selectionRects ->
         cancelReaderAutoPage()
         stateHolder.enterFocusModeForReaderInteraction()
@@ -2258,24 +2044,24 @@ fun ReaderWebView(
                 }
                 val readerLookupPopupPayloads = remember(
                     themedLookupPopups,
-                    readerPopupHistories,
+                    popupSession.histories,
                     readerLookupPopupViewport,
                     sasayakiWasPausedByLookup,
                     sasayakiPlayer?.isPlaying == true,
                     ttsAvailable, ttsState.playing, ttsState.canStart, ttsLookupPause.resumeAction,
-                    readerPopupIframeUrl,
+                    popupFrame.url,
                     rootSelectionHighlight,
                 ) {
                     readerLookupPopupFramePayloads(
                         popups = themedLookupPopups,
-                        histories = readerPopupHistories,
+                        histories = popupSession.histories,
                         viewport = readerLookupPopupViewport,
                         sasayakiWasPaused = sasayakiWasPausedByLookup,
                         sasayakiIsPlaying = sasayakiPlayer?.isPlaying == true,
                         ttsAvailable = ttsAvailable && ttsState.canStart,
                         ttsIsPlaying = ttsState.playing,
                         ttsWasPaused = ttsLookupPause.pending,
-                        iframeUrl = readerPopupIframeUrl,
+                        iframeUrl = popupFrame.url,
                         rootSelectionHighlight = rootSelectionHighlight,
                     )
                 }
@@ -2392,8 +2178,8 @@ fun ReaderWebView(
                             onHighlightChanged = ::changeHighlight,
                             ttsEnabled = ttsEnabled,
                             onTtsReplacementSelected = { selection -> if (ttsEnabled) ttsSelection = selection },
-                            readerPopupBridgeHolder = readerPopupBridgeHolder,
-                            readerPopupResourceHandler = readerPopupResourceHandler,
+                            readerPopupBridgeHolder = popupSession.bridge,
+                            readerPopupResourceHandler = popupFrame.resourceHandler,
                             readerPopupFrames = readerLookupPopupPayloads,
                             fontManager = fontManager,
                             documentCache = if (effectiveSettings.viewMode == ReaderViewMode.Continuous) appContainer.readerBookDocumentCache else null,
