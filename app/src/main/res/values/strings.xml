@@ -252,7 +252,7 @@
     <string name="pdf_ocr_mode_auto_description">On pages without usable text of their own.</string>
     <string name="pdf_ocr_mode_always_description">On every page, ignoring embedded text.</string>
     <string name="pdf_ocr_mode_off_description">Only embedded text can be looked up.</string>
-    <string name="pdf_ocr_this_book">This Book</string>
+    <string name="pdf_ocr_this_book" comment="Heading above PDF settings that only apply to the open book">This Book</string>
     <string name="pdf_ocr_force">Always Recognize Text</string>
     <string name="pdf_ocr_force_description">Use this when the book’s embedded text is wrong.</string>
     <string name="pdf_ocr_manga">Use Manga Model</string>
@@ -266,7 +266,7 @@
     <string name="pdf_ocr_recognizing">Recognizing text…</string>
     <string name="pdf_ocr_failed">Text recognition failed.</string>
     <string name="pdf_ocr_model_needed">Download this model to look up words on scanned pages. Text is recognized on your device.</string>
-    <string name="pdf_ocr_model_size">%1$s · %2$s</string>
+    <string name="pdf_ocr_model_size" comment="Name of a text recognition model, followed by its download size">%1$s · %2$s</string>
     <string name="pdf_ocr_model_later">Not Now</string>
     <string name="pdf_ocr_model_hide">Keep Reading</string>
     <string name="bookshelf_read">Read</string>
