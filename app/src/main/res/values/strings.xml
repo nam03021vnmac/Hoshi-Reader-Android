@@ -1468,4 +1468,18 @@
     <string name="reader_count_words" comment="Reader progress count unit">Words</string>
     <string name="reader_count_pages" comment="Reader progress count unit">Pages</string>
     <string name="reader_page_measurement_failed">Could not calculate reader pages</string>
+    <string name="ocr_models_title">Text Recognition</string>
+    <string name="ocr_models_footer">Look up words on scanned pages. Recognition runs on this device.</string>
+    <string name="ocr_model_standard">Standard Model</string>
+    <string name="ocr_model_manga">Manga Model</string>
+    <string name="ocr_model_not_installed_format">Not downloaded · %1$s</string>
+    <string name="ocr_model_installed_format">Downloaded · %1$s</string>
+    <string name="ocr_model_downloading_format">Downloading… %1$d%%</string>
+    <string name="ocr_model_delete_title_format">Delete %1$s?</string>
+    <string name="ocr_model_download_failed">Couldn’t download the text recognition model. Check your connection and available storage, then try again.</string>
+    <string name="ocr_model_delete_failed">Couldn’t delete the text recognition model.</string>
+    <string name="ocr_model_damaged">The text recognition model is damaged. Download it again.</string>
+    <string name="credit_onnxruntime">ONNX Runtime</string>
+    <string name="credit_paddleocr">PaddleOCR</string>
+    <string name="credit_ppocr_manga">PP-OCRv6_manga</string>
 </resources>

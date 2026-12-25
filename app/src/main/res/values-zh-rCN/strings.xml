@@ -1395,4 +1395,18 @@
     <string name="reader_count_words" comment="Reader progress count unit">词</string>
     <string name="reader_count_pages" comment="Reader progress count unit">页</string>
     <string name="reader_page_measurement_failed">无法计算阅读页数</string>
+    <string name="ocr_models_title">文字识别</string>
+    <string name="ocr_models_footer">可在扫描页面上查词。识别过程在此设备上完成。</string>
+    <string name="ocr_model_standard">标准模型</string>
+    <string name="ocr_model_manga">漫画模型</string>
+    <string name="ocr_model_not_installed_format">未下载 · %1$s</string>
+    <string name="ocr_model_installed_format">已下载 · %1$s</string>
+    <string name="ocr_model_downloading_format">正在下载… %1$d%%</string>
+    <string name="ocr_model_delete_title_format">删除%1$s？</string>
+    <string name="ocr_model_download_failed">无法下载文字识别模型。请检查网络连接和可用存储空间，然后重试。</string>
+    <string name="ocr_model_delete_failed">无法删除文字识别模型。</string>
+    <string name="ocr_model_damaged">文字识别模型已损坏，请重新下载。</string>
+    <string name="credit_onnxruntime">ONNX Runtime</string>
+    <string name="credit_paddleocr">PaddleOCR</string>
+    <string name="credit_ppocr_manga">PP-OCRv6_manga</string>
 </resources>

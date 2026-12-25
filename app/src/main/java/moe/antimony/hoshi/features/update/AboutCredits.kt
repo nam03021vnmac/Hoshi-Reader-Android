@@ -42,6 +42,7 @@ private val dependencies = listOf(
     AboutCredit(R.string.credit_unordered_dense, R.string.license_mit, "https://github.com/martinus/unordered_dense"),
     AboutCredit(R.string.credit_utf8proc, R.string.license_mit, "https://github.com/JuliaStrings/utf8proc"),
     AboutCredit(R.string.credit_ffmpeg, R.string.license_lgpl21, "https://ffmpeg.org/"),
+    AboutCredit(R.string.credit_onnxruntime, R.string.license_mit, "https://github.com/microsoft/onnxruntime"),
 )
 private val attribution = listOf(
     AboutCredit(R.string.credit_yomitan, R.string.license_gpl3, "https://github.com/yomidevs/yomitan"),
@@ -51,6 +52,8 @@ private val attribution = listOf(
     AboutCredit(R.string.credit_jmdict, R.string.license_cc_by_sa4, "https://github.com/yomidevs/jmdict-yomitan"),
     AboutCredit(R.string.credit_jiten, R.string.license_apache2, "https://github.com/Sirush/Jiten"),
     AboutCredit(R.string.credit_kanji_stroke_order, R.string.license_bsd3, "https://www.nihilist.org.uk"),
+    AboutCredit(R.string.credit_paddleocr, R.string.license_apache2, "https://github.com/PaddlePaddle/PaddleOCR"),
+    AboutCredit(R.string.credit_ppocr_manga, R.string.license_apache2, "https://huggingface.co/Kellenok/PP-OCRv6_manga"),
 )
 
 @Composable

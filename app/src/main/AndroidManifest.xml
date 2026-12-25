@@ -50,6 +50,12 @@
                 tools:node="remove" />
         </provider>
 
+        <!-- ONNX Runtime uploads usage telemetry once this provider starts its HTTP client. -->
+        <provider
+            android:name="ai.onnxruntime.TelemetryInitializer"
+            android:authorities="${applicationId}.onnxruntime_telemetry_initializer"
+            tools:node="remove" />
+
         <provider
             android:name="moe.antimony.hoshi.features.anki.HoshiFileProvider"
             android:authorities="${applicationId}.fileprovider"

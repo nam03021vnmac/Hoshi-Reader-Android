@@ -206,6 +206,7 @@ dependencies {
     implementation(libs.google.dagger.hilt.android)
     implementation(libs.re2j)
     implementation(libs.okhttp)
+    implementation(libs.onnxruntime.android)
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.kotlinx.serialization.protobuf)
     implementation(variantOf(libs.jna) { artifactType("aar") })
