@@ -111,6 +111,12 @@ internal interface BookshelfRepository {
     ): SyncResult
 }
 
+/** Imports an EPUB that is already on this device, under the names its source gives it. */
+internal interface EpubFileImporter {
+    /** Moves [file] into [folder]. Null, with [file] left alone, when that folder already holds an EPUB. */
+    suspend fun importEpubFile(file: File, folder: String, title: String, author: String?, targetShelf: String?): BookEntry?
+}
+
 @Singleton
 internal class AndroidBookshelfRepository @Inject constructor(
     private val contentResolver: ContentResolver,
@@ -126,7 +132,7 @@ internal class AndroidBookshelfRepository @Inject constructor(
     @param:CacheDir private val cacheDir: File,
     @param:IoDispatcher private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
     @param:DefaultDispatcher private val calculationDispatcher: CoroutineDispatcher = Dispatchers.Default,
-) : BookshelfRepository {
+) : BookshelfRepository, EpubFileImporter {
     override val remoteBooksRevision get() = syncSettingsRepository.remoteBooksRevision
 
     override suspend fun loadBooks(
@@ -234,6 +240,29 @@ internal class AndroidBookshelfRepository @Inject constructor(
         check(shelfAvailable) { "Imported EPUB, but the destination shelf no longer exists: $targetShelf" }
         // A duplicate skips the import callback and keeps its existing shelf membership.
         val entry = imported ?: BookEntry(root, checkNotNull(bookRepository.loadMetadata(root)))
+        hoshiSync.store.reconcileEpubRemovals(listOf(entry)).single()
+    }
+
+    override suspend fun importEpubFile(
+        file: File,
+        folder: String,
+        title: String,
+        author: String?,
+        targetShelf: String?,
+    ): BookEntry? = withContext(ioDispatcher) {
+        var imported: BookEntry? = null
+        bookRepository.importBookFile(file, folder) { root, epub, parsedBook ->
+            val parsed = importedMetadata(root, parsedBook, bookRepository.loadMetadata(root), epub.name)
+            val metadata = parsed.copy(title = title, author = author?.trim()?.ifEmpty { null } ?: parsed.author)
+            bookRepository.saveImportedMetadata(root, metadata, targetShelf) { saved ->
+                val entry = BookEntry(root, saved)
+                bookRepository.saveProcessedBookInfo(entry, parsedBook.bookInfo)
+                hoshiSync.store.handleBookImport(saved, root, publishToBookshelf = false)
+                imported = entry
+            }
+        }
+        val entry = imported ?: return@withContext null
+        prewarmBookCover(entry.root)
         hoshiSync.store.reconcileEpubRemovals(listOf(entry)).single()
     }
 
