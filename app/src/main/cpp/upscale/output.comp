@@ -1,0 +1,52 @@
+#version 450
+#extension GL_EXT_shader_16bit_storage : require
+#extension GL_EXT_shader_explicit_arithmetic_types_float16 : require
+#extension GL_EXT_control_flow_attributes : require
+
+// The last 3x3 convolution. Its four channels are the four pixels each page pixel becomes, as a
+// difference from that pixel's brightness. Two page pixels fill one word in each of two rows.
+
+layout(local_size_x = 8, local_size_y = 8) in;
+
+layout(binding = 0) uniform mediump sampler2DArray source;
+layout(binding = 1) uniform mediump sampler2DArray page;
+layout(std430, binding = 2) readonly buffer Weights { f16vec4 weights[]; };
+layout(std430, binding = 3) writeonly buffer Brightness { uint brightness[]; };
+
+layout(push_constant) uniform Constants {
+    ivec2 offset;
+    ivec2 size;
+    int kernels;
+    int biases;
+    int stride;
+};
+
+const int INPUT_LAYERS = 16;
+const int PAGE_PADDING = 18;
+const vec3 LUMA = vec3(77, 150, 29) / 256.0;
+
+void main() {
+    ivec2 position = ivec2(gl_GlobalInvocationID.xy) * ivec2(2, 1);
+    if (any(greaterThanEqual(position, size))) return;
+
+    f16vec4 sums[2] = f16vec4[2](weights[biases], weights[biases]);
+    [[dont_unroll]] for (int layer = 0; layer < INPUT_LAYERS; layer++) {
+        f16vec4 texels[12];
+        [[unroll]] for (int i = 0; i < 12; i++) {
+            texels[i] = f16vec4(texelFetch(source, ivec3(position + ivec2(i & 3, i >> 2), layer), 0));
+        }
+        [[unroll]] for (int k = 0; k < 9; k++) {
+            int column = kernels + (layer * 9 + k) * 4;
+            f16mat4 matrix = f16mat4(weights[column], weights[column + 1], weights[column + 2], weights[column + 3]);
+            [[unroll]] for (int pixel = 0; pixel < 2; pixel++) sums[pixel] += matrix * texels[k / 3 * 4 + k % 3 + pixel];
+        }
+    }
+    [[unroll]] for (int pixel = 0; pixel < 2; pixel++) {
+        ivec2 texel = offset + position + PAGE_PADDING + ivec2(pixel, 0);
+        sums[pixel] += float16_t(dot(texelFetch(page, ivec3(texel, 0), 0).rgb, LUMA));
+    }
+
+    int word = (offset.y + position.y) * 2 * stride + (offset.x + position.x) / 2;
+    brightness[word] = packUnorm4x8(vec4(sums[0].xy, sums[1].xy));
+    brightness[word + stride] = packUnorm4x8(vec4(sums[0].zw, sums[1].zw));
+}

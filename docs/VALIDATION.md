@@ -243,6 +243,16 @@ timings, which run behind a visible activity. Some phones cap CPU clocks for the
 app on screen, so headless timings can look twice as fast. Remove the fixture
 directory afterwards.
 
+### Page upscaling
+
+After changing the upscaling model, shaders or tiling, run
+[upscale-model.py](../tools/upscale-model.py) `export` and copy its `page.png` to
+`cache/upscale-device-test/` in the debug app with `run-as`. Run `UpscaleDeviceTest` with
+`-e upscale true` on a phone with a supported GPU, read `actual.png` back and check it with
+`compare`. Add `-e upscaleBenchmark true` for timings, and `-e upscaleAnimate true` for frame
+times during upscaling, since a busy GPU delays the interface. GPU clocks vary between
+runs, so compare several. Remove the fixture directory afterwards.
+
 ### Transcription components
 
 After decoder or CMake changes, build supported ABIs with CI's pinned NDK/CMake

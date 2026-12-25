@@ -1482,4 +1482,6 @@
     <string name="credit_onnxruntime">ONNX Runtime</string>
     <string name="credit_paddleocr">PaddleOCR</string>
     <string name="credit_ppocr_manga">PP-OCRv6_manga</string>
+    <string name="credit_realesrgan">Real-ESRGAN animevideov3</string>
+    <string name="credit_mihon_upscale">mihon_img_upscale</string>
 </resources>

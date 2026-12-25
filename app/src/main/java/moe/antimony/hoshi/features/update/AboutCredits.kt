@@ -54,6 +54,8 @@ private val attribution = listOf(
     AboutCredit(R.string.credit_kanji_stroke_order, R.string.license_bsd3, "https://www.nihilist.org.uk"),
     AboutCredit(R.string.credit_paddleocr, R.string.license_apache2, "https://github.com/PaddlePaddle/PaddleOCR"),
     AboutCredit(R.string.credit_ppocr_manga, R.string.license_apache2, "https://huggingface.co/Kellenok/PP-OCRv6_manga"),
+    AboutCredit(R.string.credit_realesrgan, R.string.license_bsd3, "https://github.com/xinntao/Real-ESRGAN"),
+    AboutCredit(R.string.credit_mihon_upscale, R.string.license_apache2, "https://github.com/HaoweiLi97/mihon_img_upscale"),
 )
 
 @Composable
