@@ -234,6 +234,19 @@ Run the relevant loopback server and map its port with
 
 Stop the server and remove only its reverse mapping after testing.
 
+### Text recognition
+
+After changing recognition or its models, compare with
+[ocr-reference.py](../tools/ocr-reference.py), whose header lists its commands.
+Render the pages once and give both sides the same PNGs, since PDF renderers
+differ. Copy the images and pinned models to `cache/ocr-device-test/` in the debug
+app with `run-as`, then run `OcrDeviceTest` with `-e ocr true`. Read `out/` back
+for `compare`. Require at least 95% character agreement and glyph edges within a
+few pixels, and trace any mismatch to its stage. Add `-e ocrBenchmark true` for
+timings, which run behind a visible activity. Some phones cap CPU clocks for the
+app on screen, so headless timings can look twice as fast. Remove the fixture
+directory afterwards.
+
 ### Transcription components
 
 After decoder or CMake changes, build supported ABIs with CI's pinned NDK/CMake

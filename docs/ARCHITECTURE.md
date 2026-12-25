@@ -46,6 +46,7 @@ Names without an extension are searchable types, not necessarily filenames.
 | Reading media cards | `features/playback/ReadingMediaMetadata.kt`, `ReadingMediaArtworkRepository`, `ReadingMediaArtwork` | Shared title/sentence metadata and playback-owned artwork loading through the book-cover thumbnail store |
 | Audiobook playback | `features/sasayaki/SasayakiPlaybackService.kt`, `SasayakiPlaybackController` | Service-owned Media3 player/session and reader cue callbacks |
 | Transcription, subtitle matching | `features/sasayaki/SasayakiTranscriptionCoordinator.kt`, `features/sasayaki/SasayakiTranscriptionRepository.kt`, `features/sasayaki/transcription/` | Checkpointed recognition, alignment and verified native resources |
+| Text recognition (OCR) | `features/pdf/ocr/OcrEngine.kt`, `PaddleOcrEngine.kt`, `OcrModelStore.kt` | On-device recognition of rendered pages, glyph geometry, model packs and their settings section |
 | TTS source text, speech, playback | `features/tts/TtsBookRepository.kt`, `features/tts/TtsAudioRepository.kt`, `TtsEngineRouter`, `TtsPlaybackController`, `TtsPlaybackService` | Source extraction, synthesis/cache, provider adapters and sentence transport |
 | [Errors and diagnostics](#errors-and-diagnostics) | `ui/ErrorDetails.kt`, `ui/ErrorDiagnosticEvents.kt`, `features/diagnostics/NonfatalDiagnostics.kt` | Visible error adaptation, original failure events and application-owned persistence |
 | WebView debugging, release inspection | `features/diagnostics/WebViewDebuggingSettings.kt`, `features/diagnostics/WebViewDebuggingSetting.kt` | App-local persisted debugging policy and the Diagnostics toggle |
@@ -762,6 +763,24 @@ Validation guidance and failure injection methods are in
   resources under `noBackupFilesDir`. Catalogs
   live in assets, component build/publication tools in `tools/`. Native files
   are marked read-only before writing and atomically published after verification.
+- `OcrModelStore` owns the OCR packs under `noBackupFilesDir/OcrModels`, built on
+  `SasayakiModelStore` for resumable, hash-verified downloads from pinned commits.
+  Packs share the detector file. Get an `OcrEngine` from `engine(pack)`, which
+  verifies the files once and keeps one engine. Across all engines, one page runs
+  at a time and at most one pack is loaded, since two packs or two pages at once
+  can exhaust memory. Within a page, single-threaded workers share the recognition
+  session and take separate lines. Call `releaseEngine()` when the reader closes.
+  Memory pressure also releases it, and the next page loads the models again.
+- `OcrLine` geometry is in bitmap pixels with a top-left origin. Lines are
+  unordered and include furigana. Glyphs omit spaces and can hold several UTF-16
+  units. `engineIdentifier` keys cached results, so raise its revision when a
+  model, parameter or decoding change alters them.
+- ONNX Runtime is bundled for each APK ABI. Its AAR uploads usage telemetry by
+  default. The manifest removes `ai.onnxruntime.TelemetryInitializer`, and
+  `PaddleOcrEngine` disables events. Keep both when upgrading, and check the
+  merged manifest for new components.
+- `assets/ocr/` files are hash-checked by tests. `.gitattributes` keeps their LF
+  line endings, because a changed dictionary produces fluent but wrong text.
 
 ## Network and credential boundaries
 
