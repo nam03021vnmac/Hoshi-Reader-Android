@@ -97,6 +97,7 @@ class TtuSyncManager private constructor(
         importOnly: Boolean,
         syncBookData: Boolean,
     ): SyncResult {
+        if (entry.metadata.isPdf) return SyncResult.Skipped
         val title = entry.metadata.title ?: return SyncResult.Skipped
         entry.metadata.folder ?: return SyncResult.Skipped
         val displayTitle = entry.displayTitle

@@ -176,6 +176,8 @@ class BookStatisticsStore private constructor(
             lastAccess = metadata.lastAccess, modified = metadata.modified,
             completed = Timestamped.newest(metadata.completed, previous.completed),
             characterCount = metadata.characterCount ?: runCatching { json.decodeFromString(BookInfo.serializer(), bookRoot.resolve("bookinfo.json").readText()).characterCount }.getOrNull(),
+            // Keeps the archive of an unsynced PDF out of sync as well.
+            pdf = metadata.pdf,
         )
         writeBookJson(destination.resolve(METADATA_FILE_NAME), json.encodeToString(BookMetadata.serializer(), archivedMetadata))
         writeSessions(destination, merged)

@@ -31,6 +31,13 @@ data class ImportFileType(
             unsupportedMessageRes = R.string.import_select_epub_book,
         )
 
+        val Book = ImportFileType(
+            description = "EPUB or PDF book",
+            extensions = listOf("epub", "pdf"),
+            mimeTypes = arrayOf("application/epub+zip", "application/pdf", "application/octet-stream"),
+            unsupportedMessageRes = R.string.import_select_epub_book,
+        )
+
         val SasayakiSubtitle = ImportFileType(
             description = "subtitle",
             extensions = listOf("srt"),

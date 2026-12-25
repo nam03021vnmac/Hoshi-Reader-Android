@@ -67,6 +67,38 @@ class HoshiBackupRepositoryTest {
     }
 
     @Test
+    fun pdfBooksAreBackedUpAndLeftOutOfTtuExports() = runBlocking {
+        val source = Files.createTempDirectory("hoshi-pdf-backup").toFile()
+        val target = Files.createTempDirectory("hoshi-pdf-restore").toFile()
+        try {
+            val repository = BookRepository(source)
+            val name = "スキャン"
+            val root = repository.createBookDirectory("scan")
+            val pdf = root.resolve("scan.pdf").apply { writeBytes(ByteArray(300_000) { (it % 251).toByte() }) }
+            root.resolve("pdfinfo.json").writeText("""{"pageCount":2}""")
+            root.resolve("textlayer").mkdirs()
+            root.resolve("textlayer/page-00000.json").writeText("{}")
+            repository.saveMetadata(root, BookMetadata("PDF", title = name, folder = "scan", pdf = "scan.pdf", lastAccess = 0.0))
+
+            val output = ByteArrayOutputStream()
+            HoshiBackupRepository(source).exportBooks(output)
+            HoshiBackupRepository(target).restoreBooks(ByteArrayInputStream(output.toByteArray()))
+            val restored = target.resolve("Books/scan")
+            val metadata = BookRepository(target).loadMetadata(restored)!!
+            assertEquals("scan.pdf", metadata.pdf)
+            org.junit.Assert.assertArrayEquals(pdf.readBytes(), restored.resolve("scan.pdf").readBytes())
+            assertTrue(restored.resolve("textlayer/page-00000.json").isFile)
+
+            val ttu = ByteArrayOutputStream()
+            HoshiBackupRepository(source).exportTtuBookData(ttu)
+            java.util.zip.ZipInputStream(ByteArrayInputStream(ttu.toByteArray())).use { assertEquals(null, it.nextEntry) }
+        } finally {
+            source.deleteRecursively()
+            target.deleteRecursively()
+        }
+    }
+
+    @Test
     fun invalidOrDuplicateSeriesRecordsLeaveExistingLibraryIntact() = runBlocking {
         val files = Files.createTempDirectory("hoshi-invalid-series-restore").toFile()
         try {

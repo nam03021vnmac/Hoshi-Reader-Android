@@ -36,6 +36,29 @@ class BookMetadataStorageTest {
     }
 
     @Test
+    fun aPdfIsStoredUnderTheIosKeyAndOnlyForPdfs() = runBlocking {
+        val files = Files.createTempDirectory("hoshi-pdf-metadata").toFile()
+        try {
+            val repository = BookRepository(files)
+            val pdf = repository.createBookDirectory("pdf")
+            // As written by iOS
+            pdf.resolve("metadata.json").writeText("""{"id":"A","title":"Scan","pdf":"scan.pdf","folder":"pdf","lastAccess":0}""")
+            val metadata = requireNotNull(repository.loadMetadata(pdf))
+            assertTrue(metadata.isPdf)
+            assertFalse(metadata.isCloudPlaceholder)
+            repository.saveMetadata(pdf, metadata.copy(title = "Renamed"))
+            assertEquals("scan.pdf", Json.parseToJsonElement(pdf.resolve("metadata.json").readText()).jsonObject.getValue("pdf").jsonPrimitive.content)
+
+            val epub = repository.createBookDirectory("epub")
+            repository.saveMetadata(epub, BookMetadata("B", "Novel", folder = "epub", lastAccess = 0.0, epub = "novel.epub"))
+            assertFalse("pdf" in Json.parseToJsonElement(epub.resolve("metadata.json").readText()).jsonObject)
+            assertTrue(BookMetadata("C", "Remote", folder = "remote", lastAccess = 0.0).isCloudPlaceholder)
+        } finally {
+            files.deleteRecursively()
+        }
+    }
+
+    @Test
     fun libraryKeepsLegacyAliasesAndPublishesConcurrentAssignmentBatches() = runBlocking {
         val root = Files.createTempDirectory("hoshi-series-library").toFile()
         try {

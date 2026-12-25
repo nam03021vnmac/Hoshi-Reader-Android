@@ -57,6 +57,9 @@ import kotlin.coroutines.cancellation.CancellationException
 import java.text.Collator
 import java.util.Locale
 import java.util.UUID
+import moe.antimony.hoshi.features.pdf.importing.PdfImportOutcome
+import moe.antimony.hoshi.features.pdf.importing.PdfImporter
+import moe.antimony.hoshi.features.pdf.importing.isPdf
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.StateFlow
 
@@ -123,6 +126,7 @@ internal class AndroidBookshelfRepository @Inject constructor(
     private val driveAuthorizer: DriveAuthorizer,
     private val ttuBookDataConverter: TtuBookDataConverter,
     private val bookCoverThumbnailStore: BookCoverThumbnailStore,
+    private val pdfImporter: PdfImporter,
     @param:CacheDir private val cacheDir: File,
     @param:IoDispatcher private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
     @param:DefaultDispatcher private val calculationDispatcher: CoroutineDispatcher = Dispatchers.Default,
@@ -196,7 +200,7 @@ internal class AndroidBookshelfRepository @Inject constructor(
         val current = hoshiSync.store.transaction {
             val metadata = checkNotNull(bookRepository.loadMetadata(entry.root)) { "Book was removed." }
             check(metadata.id == entry.metadata.id && !metadata.epubRemoved) { "The EPUB is unavailable." }
-            metadata.takeIf { it.epub == null || hoshiSync.store.state.books[entry.root.name.syncKey()].hasOlderLocalEpub() }
+            metadata.takeIf { it.isCloudPlaceholder || hoshiSync.store.state.books[entry.root.name.syncKey()].hasOlderLocalEpub() }
         }
         if (current != null) hoshiSync.downloadBook(current, onProgress)
     }
@@ -212,13 +216,23 @@ internal class AndroidBookshelfRepository @Inject constructor(
         hoshiSync.store.transaction {
             val metadata = checkNotNull(bookRepository.loadMetadata(entry.root)) { "Book was removed." }
             check(metadata.id == entry.metadata.id && !metadata.epubRemoved) { "The EPUB is unavailable." }
-            if (metadata.epub == null || hoshiSync.store.state.books[entry.root.name.syncKey()].hasOlderLocalEpub()) return@transaction null
+            if (metadata.isCloudPlaceholder || hoshiSync.store.state.books[entry.root.name.syncKey()].hasOlderLocalEpub()) return@transaction null
             val opened = metadata.copy(lastAccess = bookRepository.currentAppleReferenceDateSeconds())
             bookRepository.saveMetadata(entry.root, opened)
             entry.copy(metadata = opened)
         }
 
+    private suspend fun importPdf(uri: Uri, targetShelf: String?): BookEntry {
+        val outcome = pdfImporter.import(contentResolver, uri, targetShelf)
+        if (outcome is PdfImportOutcome.Imported) {
+            prewarmBookCover(outcome.entry.root)
+            check(outcome.shelfFound) { "Imported PDF, but the destination shelf no longer exists: $targetShelf" }
+        }
+        return outcome.entry
+    }
+
     override suspend fun importBook(uri: Uri, targetShelf: String?): BookEntry = withContext(ioDispatcher) {
+        if (contentResolver.isPdf(uri)) return@withContext importPdf(uri, targetShelf)
         var shelfAvailable = true
         var imported: BookEntry? = null
         val root = bookRepository.importBook(contentResolver, uri) { root, epub, parsedBook ->
@@ -420,7 +434,7 @@ internal class AndroidBookshelfRepository @Inject constructor(
         val authStatus = driveAuthorizer.status()
         if (!shouldLoadRemoteBooks(syncSettings, authStatus)) return emptyList()
         val localDriveNames = localEntries
-            .filterNot { bookRepository.isIncompleteTtuImportDestination(it) }
+            .filterNot { it.metadata.isPdf || bookRepository.isIncompleteTtuImportDestination(it) }
             .mapTo(mutableSetOf()) { entry -> TtuSyncRules.sanitizeTtuFilename(entry.metadata.title ?: entry.displayTitle) }
         return runCatching { loadRemoteBooksOnce(drive, localDriveNames) }
             .recoverCatching { error ->

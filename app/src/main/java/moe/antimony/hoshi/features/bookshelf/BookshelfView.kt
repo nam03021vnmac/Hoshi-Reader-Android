@@ -276,7 +276,7 @@ internal fun BookshelfView(
         if (uri == null) return@rememberLauncherForActivityResult
         booksViewModel.importBookFolderItems(targetShelf) {
             withContext(Dispatchers.IO) {
-                folderScanner.scan(uri, ImportFileType.Epub).map { file ->
+                folderScanner.scan(uri, ImportFileType.Book).map { file ->
                     BookImportItem(
                         uri = file.key,
                         displayName = file.displayName,
@@ -293,9 +293,16 @@ internal fun BookshelfView(
         booksViewModel.exportBook(candidate, uri)
     }
 
+    val pdfExporter = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/pdf")) { uri ->
+        val candidate = exportCandidate
+        exportCandidate = null
+        if (uri == null || candidate == null) return@rememberLauncherForActivityResult
+        booksViewModel.exportBook(candidate, uri)
+    }
+
     fun launchBookImporter(shelfName: String?) {
         importShelf = shelfName
-        importer.launch(ImportFileType.Epub.mimeTypes)
+        importer.launch(ImportFileType.Book.mimeTypes)
     }
 
     fun launchBookFolderImporter(shelfName: String?) {
@@ -388,7 +395,8 @@ internal fun BookshelfView(
         onDeleteCandidate = { deleteCandidate = it },
         onExportCandidate = { entry ->
             exportCandidate = entry
-            epubExporter.launch("${entry.displayTitle.sanitizeExportFileName()}.epub")
+            val name = entry.displayTitle.sanitizeExportFileName()
+            if (entry.metadata.isPdf) pdfExporter.launch("$name.pdf") else epubExporter.launch("$name.epub")
         },
         onMarkReadCandidate = {
             completingSelection = false
@@ -1208,7 +1216,7 @@ internal fun BooksTab(
                             val id = entry.metadata.id
                             return SpineBook(
                                 title = entry.displayTitle, author = entry.metadata.author, cover = state.coverSourcesById[id],
-                                progress = state.bookProgressById[id] ?: 0.0, cloudOnly = entry.metadata.epub == null,
+                                progress = state.bookProgressById[id] ?: 0.0, cloudOnly = entry.metadata.isCloudPlaceholder,
                                 archived = entry.metadata.epubRemoved, downloadProgress = state.remoteImportProgressById[id],
                                 selected = if (state.isSelecting) id in state.selectedBookIds else null,
                                 volumeLabel = state.seriesCatalog.byBookId[id]?.volumeLabel,
@@ -1828,7 +1836,7 @@ private fun BookGridCell(
         summary = {
             BookshelfBookTitle(
                 title = entry.displayTitle,
-                cloudOnly = entry.metadata.epub == null, archived = entry.metadata.epubRemoved,
+                cloudOnly = entry.metadata.isCloudPlaceholder, archived = entry.metadata.epubRemoved,
                 maxLines = if (downloadProgress == null) 2 else 1,
             )
             if (listLayout && !entry.metadata.author.isNullOrBlank()) {
@@ -2063,9 +2071,9 @@ internal fun BookContextMenu(
         onDismiss()
     }
     BookFocusPopup(preview, expanded, focusable, onDismiss) {
-        val ttuMode = syncSettings?.takeIf { it.enabled && it.provider == SyncProvider.Ttu }?.mode
+        val ttuMode = syncSettings?.takeIf { it.enabled && it.provider == SyncProvider.Ttu && !entry.metadata.isPdf }?.mode
         val showDownload = syncSettings?.enabled == true && syncSettings.provider == SyncProvider.Gdrive &&
-            entry.metadata.epub == null && !entry.metadata.epubRemoved
+            entry.metadata.isCloudPlaceholder && !entry.metadata.epubRemoved
         val organizationCount = if (hideMove) 4 else 5
         val transferCount = if (ttuMode != null || showDownload) 2 else 1
         val itemCount = organizationCount + transferCount + 1
@@ -2135,7 +2143,7 @@ internal fun BookContextMenu(
                     }
                 }
                 BookActionItem(R.string.action_export, HoshiIcons.SaveFile, index = itemCount - 2, count = itemCount,
-                    enabled = entry.metadata.epub != null) {
+                    enabled = !entry.metadata.isCloudPlaceholder) {
                     onExportCandidate(entry)
                     dismiss()
                 }
