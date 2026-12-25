@@ -232,6 +232,7 @@ internal fun BookshelfView(
     onPendingImportConsumed: () -> Unit = {},
     onOpenReader: (String, Boolean) -> Unit,
     onOpenAudiobookshelf: () -> Unit,
+    onOpenCalibre: () -> Unit,
     layoutSpec: MainShellLayoutSpec,
 ) {
     val context = LocalContext.current
@@ -392,6 +393,7 @@ internal fun BookshelfView(
         onImportFiles = ::launchBookImporter,
         onImportFolder = ::launchBookFolderImporter,
         onOpenAudiobookshelf = onOpenAudiobookshelf,
+        onOpenCalibre = onOpenCalibre,
         onOpenBook = booksViewModel::openBook,
         onRefreshRemoteBooks = booksViewModel::refreshRemoteBooks,
         onImportRemoteBook = { entry ->
@@ -876,6 +878,7 @@ internal fun BooksTab(
     onImportFiles: (String?) -> Unit,
     onImportFolder: (String?) -> Unit,
     onOpenAudiobookshelf: () -> Unit,
+    onOpenCalibre: () -> Unit,
     onOpenBook: (BookEntry) -> Unit,
     onRefreshRemoteBooks: () -> Unit,
     onImportRemoteBook: (RemoteBookEntry) -> Unit,
@@ -1527,6 +1530,7 @@ internal fun BooksTab(
                         onImportFiles = { onImportFiles(openedSection?.shelfName) },
                         onImportFolder = { onImportFolder(openedSection?.shelfName) },
                         onOpenAudiobookshelf = onOpenAudiobookshelf,
+                        onOpenCalibre = onOpenCalibre,
                         onCreateShelf = onCreateShelf.takeIf { state.hasLoadedBooks && openedSection == null },
                     )
                 }

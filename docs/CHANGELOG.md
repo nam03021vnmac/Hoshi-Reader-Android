@@ -16,6 +16,8 @@ Release notes for v1.4.0 and earlier are in [CHANGELOG_ARCHIVE.md](CHANGELOG_ARC
 - Read PDFs one page at a time or by continuous scrolling, turn pages right to left or left to right, and zoom in on a page.
 - Tap a word in a PDF with embedded text to look it up, listen to it and add it to Anki, including vertical Japanese text.
 - Choose part of any PDF page as the book's cover.
+- Connect to your own Calibre content server from the Sync page and browse, search, sort and filter its books and series from the Books + menu.
+- Download single EPUB and PDF books or whole series from Calibre, with an option to put a series on its own shelf. Interrupted downloads continue where they stopped, and a downloads page lets you cancel or retry them.
 
 ### Changed
 

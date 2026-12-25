@@ -1078,7 +1078,7 @@ class BookshelfHomeTest {
                 Row(Modifier.testTag("buttons").background(androidx.compose.ui.graphics.Color.Black)) {
                     Box(Modifier.size(128.dp)) {
                         BookshelfAddMenu(inRail = false, visible = visible, expanded = false,
-                            onExpandedChange = {}, onImportFiles = {}, onImportFolder = {}, onOpenAudiobookshelf = {}, onCreateShelf = null)
+                            onExpandedChange = {}, onImportFiles = {}, onImportFolder = {}, onOpenAudiobookshelf = {}, onOpenCalibre = {}, onCreateShelf = null)
                     }
                     Box(Modifier.size(128.dp), contentAlignment = Alignment.BottomEnd) {
                         HoshiAddFab(R.string.profiles_create, Modifier.padding(16.dp), visible) {}

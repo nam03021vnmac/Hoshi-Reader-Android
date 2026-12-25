@@ -781,6 +781,9 @@ class BookRepository private constructor(
     suspend fun importBook(contentResolver: ContentResolver, uri: Uri, onImported: suspend (File, File, EpubBook) -> Unit): File =
         importDataSource.importBook(contentResolver, uri, onImported)
 
+    internal suspend fun importBookFile(source: File, folder: String, onImported: suspend (File, File, EpubBook) -> Unit): File =
+        importDataSource.importBookFile(source, folder, onImported)
+
     private suspend fun resolveMissingAuthor(root: File, metadata: BookMetadata): BookMetadata {
         if (metadata.epubAuthorChecked || !metadata.author.isNullOrBlank()) return metadata
         val epub = epubFile(root, metadata) ?: return metadata
@@ -946,7 +949,22 @@ class BookImportDataSource(
         }
     }
 
-    internal suspend fun importBook(displayName: String, input: InputStream, onImported: suspend (File, File, EpubBook) -> Unit): File = withContext(ioDispatcher) {
+    internal suspend fun importBook(displayName: String, input: InputStream, onImported: suspend (File, File, EpubBook) -> Unit): File =
+        importArchive(displayName, onImported) { archive -> archive.outputStream().use { output -> input.copyTo(output) } }
+
+    /** Moves [source] into [folder] instead of copying it. It is back in its place unless a new book was made. */
+    internal suspend fun importBookFile(source: File, folder: String, onImported: suspend (File, File, EpubBook) -> Unit): File =
+        importArchive("$folder.epub", onImported, source, folder) { archive ->
+            Files.move(source.toPath(), archive.toPath(), StandardCopyOption.ATOMIC_MOVE)
+        }
+
+    private suspend fun importArchive(
+        displayName: String,
+        onImported: suspend (File, File, EpubBook) -> Unit,
+        source: File? = null,
+        folder: String? = null,
+        stage: (File) -> Unit,
+    ): File = withContext(ioDispatcher) {
         val fallbackTitle = displayName
             .substringBeforeLast('.', missingDelimiterValue = displayName)
             .takeIf { it.isNotBlank() }
@@ -954,10 +972,10 @@ class BookImportDataSource(
         val archiveFile = importRoot.resolve("source.epub").canonicalFile
         try {
             importRoot.mkdirs()
-            archiveFile.outputStream().use { output -> input.copyTo(output) }
+            stage(archiveFile)
             val parsedBook = parser.parsePacked(archiveFile, cacheRoot = importRoot, fallbackTitle = fallbackTitle)
             sidecarDataSource.storageLock.withLock {
-                val targetRoot = fileDataSource.createBookDirectoryForImportedTitle(parsedBook.title)
+                val targetRoot = fileDataSource.createBookDirectoryForImportedTitle(folder ?: parsedBook.title)
                 val previous = sidecarDataSource.loadMetadata(targetRoot)
                 if (resolveBookEpub(targetRoot, previous) != null) return@withLock targetRoot
                 val packedEpub = targetRoot.resolve(File(displayName).name)
@@ -984,6 +1002,7 @@ class BookImportDataSource(
                     onImported(targetRoot, packedEpub, parsedBook)
                 } catch (error: Exception) {
                     // File operations are synchronous and must also run on cancellation.
+                    if (source != null) Files.move(packedEpub.toPath(), archiveFile.toPath(), StandardCopyOption.ATOMIC_MOVE)
                     for ((file, backup) in backups) {
                         try {
                             if (backup.exists()) {
@@ -1007,6 +1026,9 @@ class BookImportDataSource(
                 targetRoot
             }
         } finally {
+            if (source != null && archiveFile.isFile) {
+                Files.move(archiveFile.toPath(), source.toPath(), StandardCopyOption.ATOMIC_MOVE)
+            }
             importRoot.deleteRecursively()
         }
     }
