@@ -1674,16 +1674,7 @@
     <string name="calibre_series_no_space_title" comment="Calibre: series prompt.">Not enough space</string>
     <string name="calibre_series_no_space_format" comment="Calibre: series prompt, %1$s is a size.">The downloads need %1$s, plus 200 MB to spare.</string>
     <string name="calibre_series_all_here" comment="Calibre: series prompt.">Every volume is already in your library.</string>
-    <plurals name="calibre_series_confirm_format" comment="Calibre: series confirmation, %2$s is the total size.">
-        <item quantity="one">Download %1$d book (%2$s)?</item>
-        <item quantity="other">Download %1$d books (%2$s)?</item>
-    </plurals>
-    <plurals name="calibre_series_skipped_format" comment="Calibre: series confirmation.">
-        <item quantity="one">%1$d book has no PDF or EPUB and is skipped.</item>
-        <item quantity="other">%1$d books have no PDF or EPUB and are skipped.</item>
-    </plurals>
-    <plurals name="calibre_series_running_format" comment="Calibre: series confirmation.">
-        <item quantity="one">%1$d book is already downloading.</item>
-        <item quantity="other">%1$d books are already downloading.</item>
-    </plurals>
+    <string name="calibre_series_confirm_format" comment="Calibre: series confirmation, %1$d is a count and %2$s the total size.">Books to download: %1$d (%2$s)</string>
+    <string name="calibre_series_skipped_format" comment="Calibre: series confirmation, %1$d is a count.">Skipped, no PDF or EPUB: %1$d</string>
+    <string name="calibre_series_running_format" comment="Calibre: series confirmation, %1$d is a count.">Already downloading: %1$d</string>
 </resources>

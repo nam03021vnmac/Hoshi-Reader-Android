@@ -142,7 +142,7 @@ private fun Prompt(prompt: CalibreSeriesPrompt, model: CalibreSeriesViewModel) {
                 when (prompt) {
                     is CalibreSeriesPrompt.Confirm -> {
                         val count = prompt.plan.requests.size
-                        Text(pluralStringResource(R.plurals.calibre_series_confirm_format, count, count, fileSize(prompt.plan.bytes)))
+                        Text(stringResource(R.string.calibre_series_confirm_format, count, fileSize(prompt.plan.bytes)))
                         LeftOut(prompt.plan)
                     }
                     is CalibreSeriesPrompt.Nothing -> LeftOut(prompt.plan)
@@ -161,7 +161,7 @@ private fun Prompt(prompt: CalibreSeriesPrompt, model: CalibreSeriesViewModel) {
 
 @Composable
 private fun LeftOut(plan: CalibreSeriesPlan) {
-    if (plan.unsupported > 0) Text(pluralStringResource(R.plurals.calibre_series_skipped_format, plan.unsupported, plan.unsupported))
-    if (plan.running > 0) Text(pluralStringResource(R.plurals.calibre_series_running_format, plan.running, plan.running))
+    if (plan.unsupported > 0) Text(stringResource(R.string.calibre_series_skipped_format, plan.unsupported))
+    if (plan.running > 0) Text(stringResource(R.string.calibre_series_running_format, plan.running))
     if (plan.requests.isEmpty() && plan.unsupported == 0 && plan.running == 0) Text(stringResource(R.string.calibre_series_all_here))
 }

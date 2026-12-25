@@ -1600,13 +1600,7 @@
     <string name="calibre_series_no_space_title" comment="Calibre: series prompt.">空间不足</string>
     <string name="calibre_series_no_space_format" comment="Calibre: series prompt, %1$s is a size.">下载需要 %1$s，并需另外保留 200 MB。</string>
     <string name="calibre_series_all_here" comment="Calibre: series prompt.">所有分册都已在书库中。</string>
-    <plurals name="calibre_series_confirm_format" comment="Calibre: series confirmation, %2$s is the total size.">
-        <item quantity="other">下载 %1$d 本书（%2$s）？</item>
-    </plurals>
-    <plurals name="calibre_series_skipped_format" comment="Calibre: series confirmation.">
-        <item quantity="other">%1$d 本书没有 PDF 或 EPUB，将跳过。</item>
-    </plurals>
-    <plurals name="calibre_series_running_format" comment="Calibre: series confirmation.">
-        <item quantity="other">%1$d 本书正在下载。</item>
-    </plurals>
+    <string name="calibre_series_confirm_format" comment="Calibre: series confirmation, %1$d is a count and %2$s the total size.">待下载：%1$d 本（%2$s）</string>
+    <string name="calibre_series_skipped_format" comment="Calibre: series confirmation, %1$d is a count.">已跳过，没有 PDF 或 EPUB：%1$d 本</string>
+    <string name="calibre_series_running_format" comment="Calibre: series confirmation, %1$d is a count.">正在下载：%1$d 本</string>
 </resources>
