@@ -2,6 +2,7 @@ package moe.antimony.hoshi.features.audiobookshelf
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -32,6 +33,7 @@ internal fun AbsUploadCard(bookRoot: File, match: SasayakiMatchData, enabled: Bo
             TextButton(
                 onClick = { model.upload(bookRoot, match) },
                 enabled = enabled && check.allowed && !state.checking && !state.uploading,
+                contentPadding = PaddingValues(vertical = 8.dp),
             ) { Text(stringResource(if (state.uploading) R.string.abs_uploading else R.string.abs_upload)) }
             Text(
                 (state.result ?: check.message).asString(),

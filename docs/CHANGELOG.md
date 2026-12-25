@@ -8,7 +8,7 @@ Release notes for v1.4.0 and earlier are in [CHANGELOG_ARCHIVE.md](CHANGELOG_ARC
 ### Added
 
 - Sign in to your own Audiobookshelf server from the Sync page and browse, sort and filter its books and series from the Books + menu.
-- Download EPUBs from Audiobookshelf with their audiobook and subtitles, which are matched to the book automatically. Downloads continue while the screen is locked and can be resumed after an interruption.
+- Download EPUBs from Audiobookshelf with their audiobook and subtitles, which are matched to the book automatically. Downloads continue in the background and can be resumed after an interruption.
 - Fetch the audio or subtitles a book from Audiobookshelf is missing, for example after restoring a backup, which leaves downloaded audio out.
 - Upload a book's matched subtitles to its Audiobookshelf folder from the audiobook panel's Resources tab.
 
