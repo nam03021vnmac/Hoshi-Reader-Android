@@ -34,12 +34,14 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.view.WindowCompat
@@ -587,13 +589,13 @@ private fun PdfReader(
             )
         }
         if (!choosingCover) {
-            // The page can have any color, so the controls stand on the reader's
+            // The page can have any color, so the controls stand on the reader's. It fades out like behind an EPUB's
             if (!focusMode) {
                 val topHeight = topPadding + readerTopChromeInfoHeight(chromeSettings.showTitle, readerShowsProgressInTopInfo(chromeSettings))
-                Box(Modifier.align(Alignment.TopCenter).fillMaxWidth().height(topHeight).background(background.copy(alpha = 0.94f)))
+                PdfChromeBackdrop(background, topHeight, atTop = true, settings.eInkMode, Modifier.align(Alignment.TopCenter))
                 val bottomHeight = 16.dp + readerBottomChromeControlsHeight(chromeLayout, bottomMetrics, hasScrubber = false, settings.eInkMode) +
                     bottomMetrics.bottomPaddingDp.dp + bottomMetrics.bottomSafeAreaDp.dp
-                Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(bottomHeight).background(background.copy(alpha = 0.94f)))
+                PdfChromeBackdrop(background, bottomHeight, atTop = false, settings.eInkMode, Modifier.align(Alignment.BottomCenter))
             }
             ReaderTopInfo(
                 state = chrome,
@@ -743,3 +745,15 @@ private fun PdfReader(
     AnkiOperationErrorDialog(ankiError) { ankiError = null }
     AnkiOperationErrorDialog(ankiWarning, R.string.anki_sync_failed) { ankiWarning = null }
 }
+
+/** The same fade as `reader.css` draws in an EPUB. E-ink screens show no gradients, so it's solid there. */
+@Composable
+private fun PdfChromeBackdrop(color: Color, depth: Dp, atTop: Boolean, solid: Boolean, modifier: Modifier) {
+    val colors = listOf(color, color.copy(alpha = 0f))
+    Box(
+        if (solid) modifier.fillMaxWidth().height(depth).background(color)
+        else modifier.fillMaxWidth().height(depth + CHROME_FADE_EXTENSION).background(Brush.verticalGradient(if (atTop) colors else colors.reversed())),
+    )
+}
+
+private val CHROME_FADE_EXTENSION = 48.dp
