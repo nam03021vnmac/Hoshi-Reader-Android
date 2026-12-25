@@ -89,7 +89,7 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         externalNativeBuild {
             cmake {
-                targets += listOf("hoshidicts_jni", "hoshilocalaudio_jni")
+                targets += listOf("hoshidicts_jni", "hoshilocalaudio_jni", "hoshipdf_jni")
             }
         }
     }
@@ -205,6 +205,7 @@ dependencies {
     implementation(libs.ankidroid.api)
     implementation(libs.google.dagger.hilt.android)
     implementation(libs.re2j)
+    implementation(libs.pdfium.android.core)
     implementation(libs.okhttp)
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.kotlinx.serialization.protobuf)
