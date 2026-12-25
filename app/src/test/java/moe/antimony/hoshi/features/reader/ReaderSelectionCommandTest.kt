@@ -26,6 +26,17 @@ class ReaderSelectionCommandTest {
     }
 
     @Test
+    fun tapCommandsTargetTheActiveModeAndCarryTheReportedText() {
+        val runtime = "(window.hoshiParagraph?.enabled ? window.hoshiParagraph : window.hoshiSelection)"
+
+        assertEquals("$runtime.tapText(12.5, 24.25, 16)", ReaderSelectionCommand.TapText(12.5f, 24.25f, 16).source)
+        assertEquals(
+            "$runtime.selectTappedText(12.5, 24.25, 16, {chapterIndex: null, normalizedOffset: 7})",
+            ReaderSelectionCommand.SelectTappedText(12.5f, 24.25f, 16, ReaderTapTarget(null, 7)).source,
+        )
+    }
+
+    @Test
     fun highlightCommandBuildsIosSelectionHighlightInvocation() {
         val command = ReaderSelectionCommand.HighlightSelection(count = 4)
 

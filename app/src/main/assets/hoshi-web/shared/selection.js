@@ -639,6 +639,38 @@ window.hoshiSelection = {
         return this.getSentenceContext(startNode, startOffset).sentence;
     },
 
+    /** The text selectText would look up, in its payload's coordinates. Changes nothing. */
+    tapTarget(x, y) {
+        const viewport = window.hoshiReader?.contentViewport?.();
+        if (viewport && (x < viewport.left || x >= viewport.right || y < viewport.top || y >= viewport.bottom)) {
+            return null;
+        }
+        if (document.elementFromPoint(x, y)?.closest('a, img, image, .blur-wrapper, ruby.furigana-hidden')) {
+            return null;
+        }
+        const rawHit = this.getCharacterAtPoint(x, y);
+        if (!rawHit) return null;
+        const hit = this.selectionStartForHit(rawHit);
+        return {
+            chapterIndex: this.chapterIndex(hit.node),
+            normalizedOffset: this.getNormalizedOffset(hit.node, hit.offset),
+        };
+    },
+
+    /** Reports tapped text so the app can wait for a double tap. Everything else acts now. */
+    tapText(x, y, maxLength) {
+        return this.tapTarget(x, y) ?? this.selectText(x, y, maxLength);
+    },
+
+    /** Looks up reported text unless the page moved while the app waited. */
+    selectTappedText(x, y, maxLength, target) {
+        const current = this.tapTarget(x, y);
+        if (current?.chapterIndex !== target.chapterIndex || current?.normalizedOffset !== target.normalizedOffset) {
+            return 'stale';
+        }
+        return this.selectText(x, y, maxLength);
+    },
+
     selectText(x, y, maxLength, rectX = x, rectY = y) {
         this.lastTapWasText = false;
         const viewport = window.hoshiReader?.contentViewport?.();

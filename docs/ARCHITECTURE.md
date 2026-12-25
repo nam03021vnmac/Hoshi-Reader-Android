@@ -1030,6 +1030,10 @@ and copying an asset snapshot creates independent template caches.
   Afterwards lookup/media/link/popup operations retain priority; optional blank tap
   calls the same native navigation entry as swipe/keys. Native selection and restore
   locks apply to every entry.
+- `ReaderDoubleTapTracker` delays a lookup only when the tapped text has an audiobook
+  cue and double-tap seeking is on. Any new touch cancels the delayed lookup, which
+  otherwise runs only if the same text is still at that point. A seek clears the
+  lookup pause before closing popups so the old position cannot resume.
 - `ReaderProgressCount` is profile appearance state: Off, Characters or Pages.
   Profile reads, including restored backups, convert legacy visibility before
   decoding. Explicit counts take priority. English retains

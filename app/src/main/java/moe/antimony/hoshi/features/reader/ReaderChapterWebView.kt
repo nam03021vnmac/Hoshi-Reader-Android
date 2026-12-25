@@ -108,6 +108,7 @@ internal fun ChapterWebView(
     onTextSelected: (ReaderSelectionData, selectionRects: (Int, (List<ReaderSelectionRect>) -> Unit) -> Unit) -> Unit,
     onClearLookupPopup: () -> Unit,
     onReaderTapOutside: () -> Unit,
+    doubleTapSeek: () -> ReaderDoubleTapSeek? = { null },
     onReaderInteraction: () -> Unit,
     onReaderInput: () -> Unit = {},
     onImageTapped: (String) -> Unit,
@@ -135,6 +136,7 @@ internal fun ChapterWebView(
     val currentOnContinuousPosition = rememberUpdatedState(onContinuousPosition)
     val currentOnClearLookupPopup = rememberUpdatedState(onClearLookupPopup)
     val currentOnReaderTapOutside = rememberUpdatedState(onReaderTapOutside)
+    val currentDoubleTapSeek = rememberUpdatedState(doubleTapSeek)
     val currentOnReaderInput = rememberUpdatedState(onReaderInput)
     val currentOnReaderInteraction = rememberUpdatedState(onReaderInteraction)
     val currentOnImageTapped = rememberUpdatedState(onImageTapped)
@@ -374,19 +376,48 @@ internal fun ChapterWebView(
             webView.updateNativePopupTheme(nativePopupDark, nativePopupEInk, nativePopupSurfaces.overlay.toArgb(), nativePopupSurfaces.outline.toArgb())
             fun selectAt(x: Float, y: Float, onBlankTap: () -> Unit) {
                 val density = webView.resources.displayMetrics.density
-                webView.evaluateJavascript(
-                    ReaderSelectionCommand.SelectText(
-                        x = androidPixelsToCssPixels(x, density),
-                        y = androidPixelsToCssPixels(y, density),
-                        maxLength = selectionScanLength,
-                    ).source,
-                ) { result ->
+                val cssX = androidPixelsToCssPixels(x, density)
+                val cssY = androidPixelsToCssPixels(y, density)
+                fun handleSelection(result: String?) {
                     val selectionResult = ReaderSelectionResult.fromWebViewResult(result)
                     when {
                         selectionResult.isImageTap || selectionResult.isLinkTap -> Unit
                         selectionResult.isTextTap -> currentOnClearLookupPopup.value()
                         selectionResult.selectedNothing -> onBlankTap()
                     }
+                }
+                val seek = currentDoubleTapSeek.value()
+                if (seek == null) {
+                    webView.doubleTap.cancel()
+                    webView.evaluateJavascript(
+                        ReaderSelectionCommand.SelectText(cssX, cssY, selectionScanLength).source,
+                        ::handleSelection,
+                    )
+                    return
+                }
+                val tap = webView.doubleTap.tapAt(x, y)
+                val documentToken = webView.tag
+                webView.evaluateJavascript(ReaderSelectionCommand.TapText(cssX, cssY, selectionScanLength).source) { result ->
+                    val target = ReaderTapTarget.fromWebViewResult(result)
+                    if (target == null) {
+                        webView.doubleTap.forgetTap()
+                        handleSelection(result)
+                        return@evaluateJavascript
+                    }
+                    if (webView.tag != documentToken) return@evaluateJavascript
+                    webView.doubleTap.resolve(
+                        tap,
+                        hasCue = seek.hasCue(target),
+                        lookup = {
+                            if (webView.tag == documentToken && !currentIsWebViewRestoring.value) {
+                                webView.evaluateJavascript(
+                                    ReaderSelectionCommand.SelectTappedText(cssX, cssY, selectionScanLength, target).source,
+                                    ::handleSelection,
+                                )
+                            }
+                        },
+                        seek = { seek.play(target) },
+                    )
                 }
             }
             fun shouldIgnoreReaderGestureEvent(event: MotionEvent): Boolean {
@@ -659,6 +690,14 @@ internal class ReaderPageBridge(
 
 internal class HoshiReaderWebView(context: Context) : HoshiWebView(context) {
     var onReaderInput: () -> Unit = {}
+    val doubleTap = ReaderDoubleTapTracker(
+        slop = ReaderDoubleTapTracker.SLOP_DP * context.resources.displayMetrics.density,
+    ) { atMillis, action ->
+        val lookup = Runnable { action() }
+        postDelayed(lookup, (atMillis - SystemClock.uptimeMillis()).coerceAtLeast(0L))
+        val cancel = { removeCallbacks(lookup); Unit }
+        cancel
+    }
     private var isClosing = false
 
     var isReleased = false
@@ -670,6 +709,7 @@ internal class HoshiReaderWebView(context: Context) : HoshiWebView(context) {
     fun beginClose() {
         if (!acceptsReaderUpdates) return
         pageTurnHost?.abort()
+        doubleTap.cancel()
         isClosing = true
         animate().cancel()
         readerRestoreGenerations.remove(this)
@@ -946,6 +986,10 @@ internal class HoshiReaderWebView(context: Context) : HoshiWebView(context) {
 
     override fun dispatchTouchEvent(event: MotionEvent): Boolean {
         onReaderInput()
+        when (event.actionMasked) {
+            MotionEvent.ACTION_DOWN -> doubleTap.onDown(event.eventTime)
+            MotionEvent.ACTION_UP -> doubleTap.onUp(event.eventTime)
+        }
         return super.dispatchTouchEvent(event)
     }
 
@@ -1109,6 +1153,7 @@ internal class HoshiReaderWebView(context: Context) : HoshiWebView(context) {
 
     fun releaseForDestroy() {
         isReleased = true
+        doubleTap.cancel()
         documentPreparationScript?.removeReaderPreparationScript()
         documentPreparationScript = null
         removeJavascriptInterface("HoshiNativeSelection")

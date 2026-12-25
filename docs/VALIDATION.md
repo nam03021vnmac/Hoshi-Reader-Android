@@ -45,6 +45,10 @@ and [android-ci.yml](../.github/workflows/android-ci.yml).
   could mask an intended connection failure.
 - Duplicate English strings with different contexts need matching `comment`
   attributes on every duplicate in both language resource files.
+- After changing the `ReaderWebView` composable, open it on a device from the debug
+  APK, for example with `ReaderDoubleTapPlaybackDeviceTest`. The method is close to
+  D8's register limits, and small additions have produced a `VerifyError` that
+  crashes every book while JVM tests, lint and `ChapterWebView` tests pass.
 - For [error paths](ARCHITECTURE.md#errors-and-diagnostics), inject test-owned
   failures with nested causes and observe both visible state and diagnostic events.
   Check that cancellation and form validation leave runtime history intact.

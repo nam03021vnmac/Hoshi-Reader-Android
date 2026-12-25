@@ -861,6 +861,8 @@
     <string name="sasayaki_image_hold_off" comment="Sasayaki image hold slider value for zero seconds; intentionally matches other off labels.">关闭</string>
     <string name="sasayaki_seconds_decimal_format">%1$.1f 秒</string>
     <string name="sasayaki_auto_pause_on_lookup">查词时自动暂停</string>
+    <string name="sasayaki_double_tap_seek">双击文字播放音频</string>
+    <string name="sasayaki_double_tap_seek_help">从双击的那一句开始播放有声书。在已匹配的文字上查词时，会短暂等待第二次点击。</string>
     <string name="sasayaki_importing_audio">正在导入音频…</string>
     <string name="sasayaki_tab_resources">资源</string>
     <string name="sasayaki_tab_chapters" comment="Sasayaki audiobook chapter-list tab label; intentionally matches the Reader chapters label.">章节</string>

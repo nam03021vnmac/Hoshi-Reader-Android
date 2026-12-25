@@ -14,6 +14,23 @@ internal sealed interface ReaderSelectionCommand {
             "(window.hoshiParagraph?.enabled ? window.hoshiParagraph : window.hoshiSelection).selectText($x, $y, $maxLength)"
     }
 
+    /** Reports text as a [ReaderTapTarget] and acts on every other tap immediately. */
+    data class TapText(val x: Float, val y: Float, val maxLength: Int) : ReaderSelectionCommand {
+        override val source: String =
+            "(window.hoshiParagraph?.enabled ? window.hoshiParagraph : window.hoshiSelection).tapText($x, $y, $maxLength)"
+    }
+
+    data class SelectTappedText(
+        val x: Float,
+        val y: Float,
+        val maxLength: Int,
+        val target: ReaderTapTarget,
+    ) : ReaderSelectionCommand {
+        override val source: String =
+            "(window.hoshiParagraph?.enabled ? window.hoshiParagraph : window.hoshiSelection).selectTappedText($x, $y, $maxLength, " +
+                "{chapterIndex: ${target.chapterIndex}, normalizedOffset: ${target.normalizedOffset}})"
+    }
+
     data class HighlightSelection(
         val count: Int,
     ) : ReaderSelectionCommand {

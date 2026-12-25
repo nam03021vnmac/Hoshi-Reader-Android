@@ -312,3 +312,17 @@ test('text deselection and unscannable text never become a blank-area advance', 
     window.hoshiSelection.lastTapWasText = false;
     assert.equal(paragraph.selectText(1, 1, 20), null);
 });
+
+test('a reported tap keeps paragraph reveal and text-tap handling', () => {
+    const { paragraph, window } = paragraphRuntime();
+    const target = { chapterIndex: null, normalizedOffset: 4 };
+    paragraph.enabled = true;
+    window.hoshiSelection = {
+        lastTapWasText: true, tapText: () => target, selectTappedText: (...args) => args[3] === target ? null : 'stale',
+    };
+    paragraph.animateText(25);
+    assert.equal(paragraph.tapText(1, 1, 16), 'animation');
+    paragraph.consumedAnimationTap = null;
+    assert.equal(paragraph.tapText(1, 1, 16), target);
+    assert.equal(paragraph.selectTappedText(1, 1, 16, target), 'text');
+});

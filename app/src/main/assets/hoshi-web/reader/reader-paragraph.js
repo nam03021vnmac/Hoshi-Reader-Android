@@ -36,11 +36,22 @@ window.hoshiParagraph = {
     },
 
     selectText(x, y, maxLength) {
+        return this.handleTap(() => window.hoshiSelection.selectText(x, y, maxLength));
+    },
+
+    tapText(x, y, maxLength) {
+        return this.handleTap(() => window.hoshiSelection.tapText(x, y, maxLength));
+    },
+
+    selectTappedText(x, y, maxLength, target) {
+        return this.handleTap(() => window.hoshiSelection.selectTappedText(x, y, maxLength, target));
+    },
+
+    handleTap(select) {
         if (this.consumeAnimationTap()) return 'animation';
-        const selection = window.hoshiSelection;
-        const result = selection.selectText(x, y, maxLength);
+        const result = select();
         // Deselecting a word or tapping unscannable text is still a text interaction.
-        return result == null && selection.lastTapWasText ? 'text' : result;
+        return result == null && window.hoshiSelection.lastTapWasText ? 'text' : result;
     },
 
     configureAnimation(enabled, speed) {

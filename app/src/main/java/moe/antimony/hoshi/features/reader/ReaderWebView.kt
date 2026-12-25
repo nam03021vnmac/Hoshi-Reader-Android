@@ -661,12 +661,13 @@ fun ReaderWebView(
             }
         }
     }
-    fun sasayakiCueForSelection(selection: ReaderSelectionData): SasayakiMatch? {
+    fun sasayakiCueAt(chapterIndex: Int?, offset: Int): SasayakiMatch? {
         val player = sasayakiPlayer ?: return null
-        val offset = selection.normalizedOffset ?: return null
         if (!sasayakiSettings.enabled || !player.hasAudio) return null
-        return player.findCue(chapterIndex = selection.chapterIndex ?: stateHolder.readerPosition.displayedPosition.index, offset = offset)
+        return player.findCue(chapterIndex = chapterIndex ?: stateHolder.readerPosition.displayedPosition.index, offset = offset)
     }
+    fun sasayakiCueForSelection(selection: ReaderSelectionData): SasayakiMatch? =
+        selection.normalizedOffset?.let { offset -> sasayakiCueAt(selection.chapterIndex, offset) }
     fun lookupRootPopup(selection: ReaderSelectionData): Pair<LookupPopupItem, Int>? =
         createLookupPopupItem(
             selection = selection,
@@ -1266,6 +1267,26 @@ fun ReaderWebView(
                 }
             }
         }
+    }
+    fun playFromDoubleTappedCue(target: ReaderTapTarget) {
+        val cue = sasayakiCueAt(target.chapterIndex, target.normalizedOffset) ?: return
+        cancelReaderAutoPage()
+        stateHolder.enterFocusModeForReaderInteraction()
+        // Capturing the composable's context here makes D8 emit a ReaderWebView that ART rejects.
+        webView?.let { WordAudioPlayer.get(it.context).stop() }
+        // Closing the popups must not resume playback from before the seek.
+        stateHolder.sasayakiLookupPause.clear()
+        sasayakiPlayer?.playCue(cue, stop = false)
+        closeLookupPopupsAndSelection()
+        clearReaderSelection()
+    }
+    fun readerDoubleTapSeek(): ReaderDoubleTapSeek? {
+        val player = sasayakiPlayer ?: return null
+        if (!sasayakiSettings.enabled || !sasayakiSettings.doubleTapSeek || !player.hasAudio || !player.hasMatch) return null
+        return ReaderDoubleTapSeek(
+            hasCue = { target -> sasayakiCueAt(target.chapterIndex, target.normalizedOffset) != null },
+            play = { target -> playFromDoubleTappedCue(target) },
+        )
     }
     fun handleReaderTapOutside() {
         cancelReaderAutoPage()
@@ -2386,6 +2407,7 @@ fun ReaderWebView(
                             onTextSelected = handleTextSelected,
                             onClearLookupPopup = ::closeLookupPopupsAndSelection,
                             onReaderTapOutside = ::handleReaderTapOutside,
+                            doubleTapSeek = { readerDoubleTapSeek() },
                             onReaderInteraction = ::handleReaderInteraction,
                             onReaderInput = pageMeasurementScheduler::onForegroundActivity,
                             onImageTapped = ::openFullscreenImage,

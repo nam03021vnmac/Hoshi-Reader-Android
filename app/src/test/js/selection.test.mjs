@@ -1286,3 +1286,29 @@ test('a tapped word continues across inline markup but not line breaks, blocks o
     const annotation = { ...inline('rt', []), closest: () => ({}) };
     assert.equal(inlineFixture([inline('ruby', [text('漢'), annotation]), word], word, 2), 'ading');
 });
+
+test('reader taps report text without selecting it, then select only while it stays in place', () => {
+    const { document, selection, textNode, window } = loadSelection('読書reading');
+    const posted = [];
+    document.pointElement = hitElement([]);
+    window.scanNonJapaneseText = true;
+    window.hoshiReader = { nodeStartOffsets: new Map([[textNode, 10]]), isMatchableChar: () => true };
+    selection.configure({ language: 'ja', linkTapResult: 'link' });
+    selection.clearSelection = () => { selection.selection = null; };
+    selection.getSelectionRect = () => ({ x: 0, y: 0, width: 1, height: 1 });
+    selection.postTextSelected = (value) => posted.push(value);
+    selection.getCharacterAtPoint = () => ({ node: textNode, offset: 5 });
+
+    const target = selection.tapText(1, 1, 16);
+    assert.deepEqual({ ...target }, { chapterIndex: null, normalizedOffset: 12 });
+    assert.equal(posted.length, 0);
+    assert.equal(selection.selectTappedText(1, 1, 16, { ...target, normalizedOffset: 3 }), 'stale');
+    assert.equal(posted.length, 0);
+    assert.equal(selection.selectTappedText(1, 1, 16, target), 'reading');
+    assert.equal(posted[0].normalizedOffset, target.normalizedOffset);
+
+    selection.getCharacterAtPoint = () => null;
+    assert.equal(selection.tapText(1, 1, 16), null);
+    document.pointElement = hitElement(['a']);
+    assert.equal(selection.tapText(1, 1, 16), 'link');
+});

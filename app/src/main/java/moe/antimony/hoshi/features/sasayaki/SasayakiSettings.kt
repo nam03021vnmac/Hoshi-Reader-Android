@@ -51,6 +51,7 @@ data class SasayakiSettings(
     val pageAdvance: Boolean = false,
     val autoScroll: Boolean = true,
     val autoPause: Boolean = true,
+    val doubleTapSeek: Boolean = true,
     val transcriptionPreset: SasayakiTranscriptionPreset = SasayakiTranscriptionPreset.Balanced,
     val imageHoldSeconds: Float = SasayakiImageHoldDefaultSeconds,
     val lightTextColor: Long = 0xFF000000,
@@ -110,6 +111,7 @@ class SasayakiSettingsRepository(
             pageAdvance = this[KEY_PAGE_ADVANCE] ?: false,
             autoScroll = this[KEY_AUTO_SCROLL] ?: true,
             autoPause = this[KEY_AUTO_PAUSE] ?: true,
+            doubleTapSeek = this[KEY_DOUBLE_TAP_SEEK] ?: true,
             transcriptionPreset = SasayakiTranscriptionPreset.fromStorage(this[KEY_TRANSCRIPTION_PRESET]),
             imageHoldSeconds = normalizeSasayakiImageHoldSeconds(
                 this[KEY_IMAGE_HOLD_SECONDS] ?: SasayakiImageHoldDefaultSeconds,
@@ -132,6 +134,7 @@ class SasayakiSettingsRepository(
         this[KEY_PAGE_ADVANCE] = settings.pageAdvance
         this[KEY_AUTO_SCROLL] = settings.autoScroll
         this[KEY_AUTO_PAUSE] = settings.autoPause
+        this[KEY_DOUBLE_TAP_SEEK] = settings.doubleTapSeek
         this[KEY_TRANSCRIPTION_PRESET] = settings.transcriptionPreset.name
         this[KEY_IMAGE_HOLD_SECONDS] = normalizeSasayakiImageHoldSeconds(settings.imageHoldSeconds)
         this[KEY_LIGHT_TEXT_COLOR] = settings.lightTextColor
@@ -158,6 +161,7 @@ class SasayakiSettingsRepository(
         private val KEY_PAGE_ADVANCE = booleanPreferencesKey("pageAdvance")
         private val KEY_AUTO_SCROLL = booleanPreferencesKey("sasayakiAutoScroll")
         private val KEY_AUTO_PAUSE = booleanPreferencesKey("sasayakiAutoPause")
+        private val KEY_DOUBLE_TAP_SEEK = booleanPreferencesKey("sasayakiDoubleTapSeek")
         private val KEY_TRANSCRIPTION_PRESET = stringPreferencesKey("sasayakiTranscriptionPreset")
         private val KEY_IMAGE_HOLD_SECONDS = floatPreferencesKey("sasayakiImageHoldSeconds")
         private val KEY_LIGHT_TEXT_COLOR = longPreferencesKey("sasayakiTextColor")

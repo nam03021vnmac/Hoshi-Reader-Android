@@ -781,6 +781,14 @@ internal fun SharedReaderPlaybackSettings(
             checked = settings.autoPause,
             onCheckedChange = { onSettingsChange { current -> current.copy(autoPause = it) } },
         )
+        if (includeAudiobookControls) {
+            SettingsSwitchRow(
+                label = stringResource(R.string.sasayaki_double_tap_seek),
+                supportingText = stringResource(R.string.sasayaki_double_tap_seek_help),
+                checked = settings.doubleTapSeek,
+                onCheckedChange = { onSettingsChange { current -> current.copy(doubleTapSeek = it) } },
+            )
+        }
     }
     if (includeAudiobookControls) {
         ReaderAudioSettingsGroup(stringResource(R.string.reader_paragraph_mode)) {

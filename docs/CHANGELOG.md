@@ -5,6 +5,10 @@ Release notes for v1.4.0 and earlier are in [CHANGELOG_ARCHIVE.md](CHANGELOG_ARC
 
 ## [Unreleased]
 
+### Added
+
+- Double-tap a line matched to your audiobook to play from there. Turn this off in the audiobook settings.
+
 ### Changed
 
 - When reading in Japanese, Chinese or Korean, tapping inside a word from a language written with spaces, such as English, looks it up from its first letter.
