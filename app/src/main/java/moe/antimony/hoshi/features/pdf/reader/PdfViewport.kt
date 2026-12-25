@@ -3,6 +3,7 @@ package moe.antimony.hoshi.features.pdf.reader
 import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
+import kotlin.math.pow
 import moe.antimony.hoshi.features.pdf.engine.PdfPageSize
 
 enum class PdfPageMode { Paged, Continuous }
@@ -103,6 +104,21 @@ internal class PdfViewport(
         if (mode == PdfPageMode.Continuous) page = scrolledPage()
     }
 
+    /**
+     * Part of the way to [target]. The scale changes at an even rate, and every point of the page moves in a straight
+     * line, also where [clamped] would hold an edge. [moveTo] ends it.
+     */
+    fun glide(start: PdfCamera, target: PdfCamera, fraction: Double) {
+        if (!hasSize) return
+        val zoom = start.zoom * (target.zoom / start.zoom).pow(fraction)
+        val way = if (start.zoom == target.zoom) fraction else (zoom - start.zoom) / (target.zoom - start.zoom)
+        camera = PdfCamera(zoom, start.x + (target.x - start.x) * way, start.y + (target.y - start.y) * way)
+        if (mode == PdfPageMode.Continuous) page = scrolledPage()
+    }
+
+    /** Whether the camera can stay where a [glide] has brought it. */
+    val isInPlace: Boolean get() = clamped(camera).let { abs(it.x - camera.x) < 1 && abs(it.y - camera.y) < 1 }
+
     /** The page in the middle of the view. At the ends of the column that can miss a short first or last page. */
     private fun scrolledPage(): Int {
         val end = height - contentHeight * camera.zoom
@@ -185,7 +201,7 @@ internal class PdfViewport(
     }
 
     /** The current page is first. */
-    fun visiblePages(margin: Double = 0.0): List<PdfPlacedPage> {
+    fun visiblePages(margin: Double = 0.0, camera: PdfCamera = this.camera): List<PdfPlacedPage> {
         if (!hasSize) return emptyList()
         if (mode == PdfPageMode.Paged) {
             val (pageWidth, pageHeight) = baseSize(page)
@@ -200,14 +216,14 @@ internal class PdfViewport(
         }
         val first = pageAtBase((-margin - camera.y) / camera.zoom)
         return (first until sizes.size).asSequence()
-            .map { place(it) }
+            .map { place(it, camera) }
             .takeWhile { it.top < height + margin }
             .filter { it.bottom > -margin }
             .sortedBy { abs(it.index - page) }
             .toList()
     }
 
-    private fun place(index: Int) = PdfPlacedPage(
+    private fun place(index: Int, camera: PdfCamera) = PdfPlacedPage(
         index, camera.x, camera.y + tops[index] * camera.zoom, width * camera.zoom, fittedHeight(sizes[index]) * camera.zoom,
     )
 

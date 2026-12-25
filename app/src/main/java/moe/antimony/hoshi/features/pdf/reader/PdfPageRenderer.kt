@@ -87,7 +87,11 @@ internal class PdfPageRenderer(
                 val tile = wanted.firstOrNull { (it !in images || it in outdated) && it !in failed } ?: break
                 val revision = revisions[tile.page]
                 val bitmap = withContext(dispatcher) { render(tile) }
-                if (bitmap == null) failed += tile else images[tile] = bitmap
+                if (bitmap == null) failed += tile else {
+                    images[tile] = bitmap
+                    // On its way to the GPU before it's drawn, several at once would hold up a frame
+                    bitmap.prepareToDraw()
+                }
                 if (revision == revisions[tile.page]) outdated -= tile
                 trim()
                 onChange()

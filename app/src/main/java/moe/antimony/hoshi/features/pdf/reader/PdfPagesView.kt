@@ -2,6 +2,7 @@ package moe.antimony.hoshi.features.pdf.reader
 
 import android.animation.Animator
 import android.animation.AnimatorListenerAdapter
+import android.animation.TimeInterpolator
 import android.animation.ValueAnimator
 import android.annotation.SuppressLint
 import android.content.Context
@@ -15,6 +16,7 @@ import android.view.ScaleGestureDetector
 import android.view.View
 import android.view.ViewConfiguration
 import android.view.animation.DecelerateInterpolator
+import android.view.animation.PathInterpolator
 import android.widget.OverScroller
 import kotlin.math.abs
 import kotlin.math.max
@@ -76,6 +78,7 @@ internal class PdfPagesView(
     private val pageGap get() = gap.toDouble()
     private val scroller = OverScroller(context)
     private var animator: ValueAnimator? = null
+    private var glide: Glide? = null
     private var scaling = false
     private var suppressTap = false
     private var turning = false
@@ -171,8 +174,8 @@ internal class PdfPagesView(
     override fun onDraw(canvas: Canvas) {
         val viewport = viewport ?: return
         val visible = viewport.visiblePages()
-        // While zooming the images on hand are stretched, the right ones follow once it ends
-        if (!scaling && animator?.isRunning != true || renderer.isIdle) renderer.want(wantedTiles(viewport, visible))
+        // While zooming the images on hand are stretched. After a double tap the right ones are drawn meanwhile
+        if (glide == null && (!scaling && animator?.isRunning != true || renderer.isIdle)) renderer.want(wantedTiles(viewport, visible))
         visible.forEach { drawPage(canvas, viewport, it) }
         highlight?.let { highlight ->
             visible.firstOrNull { it.index == highlight.page }?.let { placed -> drawHighlight(canvas, placed, highlight.rects) }
@@ -202,9 +205,12 @@ internal class PdfPagesView(
         canvas.drawRect(destination, pagePaint)
         val whole = whole(viewport, placed.index)
         val image = renderer[whole] ?: renderer.anyWholePage(placed.index)?.second
-        if (image != null) canvas.drawBitmap(image, null, destination, if (placed.width.roundToInt() == image.width) exactPaint else imagePaint)
+        val zoom = glide?.takeIf { it.changesZoom }
+        val exact = zoom == null && placed.width.roundToInt() == image?.width
+        if (image != null) canvas.drawBitmap(image, null, destination, if (exact) exactPaint else imagePaint)
         if (!needsTiles(placed, whole)) return
-        val pageWidth = placed.width.roundToInt()
+        // The sharp images of a zoom come all at once when it ends, not one by one while the page is moving
+        val pageWidth = (zoom?.let { viewport.baseSize(placed.index).first * it.target.zoom } ?: placed.width).roundToInt()
         renderer.leftovers(placed.index, pageWidth).forEach { (tile, bitmap) ->
             val scaleX = placed.width / tile.pageWidth
             val scaleY = placed.height / tile.pageHeight
@@ -214,6 +220,7 @@ internal class PdfPagesView(
             )
             canvas.drawBitmap(bitmap, null, destination, imagePaint)
         }
+        if (zoom != null) return
         // Whole pixels, or the tiles show seams
         val left = placed.left.roundToInt().toFloat()
         val top = placed.top.roundToInt().toFloat()
@@ -243,10 +250,27 @@ internal class PdfPagesView(
         scroller.forceFinished(true)
         animator?.end()
         animator = null
+        glide = null
         if (turning) {
             viewport?.finishTurn()
             turning = false
         }
+    }
+
+    /** A touch stops the pages where they are, unless they're past an edge on the way. Then they arrive first. */
+    private fun holdMotion() {
+        val viewport = viewport
+        if (glide == null || viewport == null) return stopMotion()
+        if (!viewport.isInPlace) return
+        animator?.run {
+            removeAllListeners()
+            cancel()
+        }
+        animator = null
+        glide = null
+        viewport.moveTo(viewport.camera)
+        reportPage()
+        invalidate()
     }
 
     /** Books can hold a few odd pages, so the middle one counts. */
@@ -266,34 +290,37 @@ internal class PdfPagesView(
 
     private fun moveCamera(target: PdfCamera) {
         val viewport = viewport ?: return
-        val start = viewport.camera
-        animate(onUpdate = { fraction ->
-            viewport.moveTo(
-                PdfCamera(
-                    start.zoom + (target.zoom - start.zoom) * fraction,
-                    start.x + (target.x - start.x) * fraction,
-                    start.y + (target.y - start.y) * fraction,
-                ),
-            )
-        }, onEnd = {
+        val move = Glide(viewport.camera, target)
+        animator?.end()
+        if (animate) {
+            glide = move
+            // What's on screen now stays until the end, the budget could take it otherwise
+            val shown = wantedTiles(viewport, viewport.visiblePages()).filter { renderer[it] != null }
+            renderer.want((wantedTiles(viewport, viewport.visiblePages(camera = target)) + shown).distinct())
+        }
+        animate(
+            if (move.changesZoom) ZOOM_MS else ANIMATION_MS, if (move.changesZoom) zoomCurve else moveCurve,
+            onUpdate = { fraction -> viewport.glide(move.start, target, fraction) },
+        ) {
+            glide = null
             viewport.moveTo(target)
             reportPage()
-        })
+        }
     }
 
     private fun animateTurn(target: Double) {
         val viewport = viewport ?: return
         val start = viewport.turn
         turning = true
-        animate(onUpdate = { fraction -> viewport.turnBy(start + (target - start) * fraction - viewport.turn) }, onEnd = {
+        animate(ANIMATION_MS, moveCurve, onUpdate = { fraction -> viewport.turnBy(start + (target - start) * fraction - viewport.turn) }) {
             viewport.turnBy(target - viewport.turn)
             viewport.finishTurn()
             turning = false
             reportPage()
-        })
+        }
     }
 
-    private fun animate(onUpdate: (Double) -> Unit, onEnd: () -> Unit) {
+    private fun animate(time: Long, curve: TimeInterpolator, onUpdate: (Double) -> Unit, onEnd: () -> Unit) {
         animator?.end()
         if (!animate) {
             onEnd()
@@ -301,8 +328,8 @@ internal class PdfPagesView(
             return
         }
         animator = ValueAnimator.ofFloat(0f, 1f).apply {
-            duration = ANIMATION_MS
-            interpolator = DecelerateInterpolator(1.6f)
+            duration = time
+            interpolator = curve
             addUpdateListener {
                 onUpdate((it.animatedValue as Float).toDouble())
                 invalidate()
@@ -329,7 +356,7 @@ internal class PdfPagesView(
     private val gestures = GestureDetector(context, object : GestureDetector.SimpleOnGestureListener() {
         override fun onDown(event: MotionEvent): Boolean {
             suppressTap = !scroller.isFinished || animator?.isRunning == true
-            stopMotion()
+            holdMotion()
             val viewport = viewport ?: return true
             val camera = viewport.camera
             val bounds = viewport.flingBounds()
@@ -352,7 +379,7 @@ internal class PdfPagesView(
 
         override fun onScroll(start: MotionEvent?, current: MotionEvent, distanceX: Float, distanceY: Float): Boolean {
             val viewport = viewport ?: return true
-            if (scaling) return true
+            if (scaling || glide != null) return true
             listener?.onViewportMoved()
             if (viewport.mode == PdfPageMode.Paged && (turning || canStartTurn(start, current, distanceX, distanceY))) {
                 turning = true
@@ -367,7 +394,7 @@ internal class PdfPagesView(
 
         override fun onFling(start: MotionEvent?, current: MotionEvent, velocityX: Float, velocityY: Float): Boolean {
             val viewport = viewport ?: return true
-            if (scaling) return true
+            if (scaling || glide != null) return true
             if (turning) {
                 settleTurn(velocityX)
                 return true
@@ -406,7 +433,7 @@ internal class PdfPagesView(
         private var focusY = 0f
 
         override fun onScaleBegin(detector: ScaleGestureDetector): Boolean {
-            if (turning) return false
+            if (turning || glide != null) return false
             scaling = true
             focusX = detector.focusX
             focusY = detector.focusY
@@ -453,9 +480,19 @@ internal class PdfPagesView(
         )
     }
 
+    /** The camera on its way after a double tap or a step. */
+    private class Glide(val start: PdfCamera, val target: PdfCamera) {
+        val changesZoom = abs(target.zoom / start.zoom - 1) > 0.001
+    }
+
     private companion object {
         const val PAGE_GAP_DP = 8f
         const val ANIMATION_MS = 220L
+        val moveCurve = DecelerateInterpolator(1.6f)
+
+        // Starts slowly, since closing a popup can take the first frames
+        const val ZOOM_MS = 320L
+        val zoomCurve = PathInterpolator(0.4f, 0f, 0.2f, 1f)
         const val CONTINUOUS_STEP = 0.9
     }
 }

@@ -39,6 +39,42 @@ class PdfViewportTest {
         assertEquals(2.0, filling.doubleTapTarget(500.0, 1000.0).zoom, 0.0)
     }
 
+    @Test fun aZoomKeepsTheTappedPointInPlaceAllTheWay() {
+        val viewport = continuous(page = 2)
+        val start = viewport.camera
+        val target = viewport.doubleTapTarget(300.0, 900.0)
+        fun under() = (300 - viewport.camera.x) / viewport.camera.zoom to (900 - viewport.camera.y) / viewport.camera.zoom
+        val point = under()
+        val zooms = (0..10).map { step ->
+            viewport.glide(start, target, step / 10.0)
+            assertEquals(point.first, under().first, 0.001)
+            assertEquals(point.second, under().second, 0.001)
+            assertTrue(viewport.isInPlace)
+            viewport.camera.zoom
+        }
+        assertEquals(start.zoom, zooms.first(), 0.0)
+        assertEquals(target.zoom, zooms.last(), 0.001)
+        zooms.zipWithNext { a, b -> assertEquals("The scale grows evenly", zooms[1] / zooms[0], b / a, 0.001) }
+    }
+
+    @Test fun zoomingOutFromAnEdgeGoesStraightToTheWholePage() {
+        val viewport = paged()
+        viewport.moveTo(viewport.zoomed(5.0, 0.0, 0.0))
+        val start = viewport.camera
+        val target = viewport.doubleTapTarget(0.0, 0.0)
+        val corners = (0..10).map { step ->
+            viewport.glide(start, target, step / 10.0)
+            viewport.visiblePages().single().let { it.width to it.top }
+        }
+        // The top moves in step with the size instead of waiting at the edge and catching up at the end
+        val slope = (corners.last().second - corners.first().second) / (corners.last().first - corners.first().first)
+        corners.forEach { (width, top) -> assertEquals(corners.first().second + (width - corners.first().first) * slope, top, 0.001) }
+        viewport.glide(start, target, 0.6)
+        assertFalse("Past the edge, where it can't stay", viewport.isInPlace)
+        viewport.moveTo(target)
+        assertTrue(viewport.isInPlace)
+    }
+
     @Test fun aZoomedPageNeverLeavesItsEdges() {
         val viewport = paged()
         viewport.moveTo(viewport.zoomed(3.0, 0.0, 0.0))
