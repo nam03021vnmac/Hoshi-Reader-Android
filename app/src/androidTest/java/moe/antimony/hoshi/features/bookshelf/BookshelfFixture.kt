@@ -102,7 +102,7 @@ internal fun BookshelfFixture(
         onSetSelectedSeries = onSetSelectedSeries,
         onReorderShelves = onReorderShelves,
         onSetShelfBookOrder = onSetShelfBookOrder,
-        onImportFiles = onImportFiles, onImportFolder = onImportFolder, onOpenBook = onOpenBook, onRefreshRemoteBooks = {},
+        onImportFiles = onImportFiles, onImportFolder = onImportFolder, onOpenAudiobookshelf = {}, onOpenBook = onOpenBook, onRefreshRemoteBooks = {},
         onImportRemoteBook = onImportRemoteBook, onDeleteRemoteCandidate = {},
         contextMenuTarget = contextTarget.value, onContextMenuTargetChange = { contextTarget.value = it },
         remoteContextMenuTarget = remoteTarget.value, onRemoteContextMenuTargetChange = { remoteTarget.value = it },

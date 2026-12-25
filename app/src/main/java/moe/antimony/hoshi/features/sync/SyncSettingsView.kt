@@ -65,6 +65,7 @@ import kotlinx.coroutines.launch
 import moe.antimony.hoshi.LocalHoshiUiDependencies
 import moe.antimony.hoshi.R
 import moe.antimony.hoshi.ui.ErrorDetailsText
+import moe.antimony.hoshi.features.audiobookshelf.AbsAccountSection
 import moe.antimony.hoshi.features.reader.ReaderSettings
 import moe.antimony.hoshi.features.sasayaki.SasayakiSettings
 import moe.antimony.hoshi.features.settings.SettingsDetailScaffold
@@ -463,6 +464,7 @@ internal fun SyncSettingsView(
                     }
                 }
             }
+            item { AbsAccountSection() }
             if (!currentSettings.enabled) return@LazyColumn
 
             if (currentSettings.provider == SyncProvider.Ttu) {

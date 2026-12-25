@@ -14,6 +14,8 @@ import moe.antimony.hoshi.epub.SasayakiPlaybackData
 import moe.antimony.hoshi.epub.SeriesLibrary
 import moe.antimony.hoshi.epub.StoredSeries
 import moe.antimony.hoshi.epub.writeMinimalEpubArchive
+import moe.antimony.hoshi.features.audiobookshelf.AbsLink
+import moe.antimony.hoshi.features.audiobookshelf.hasPlayableAudio
 import moe.antimony.hoshi.features.sync.SyncStorage
 import moe.antimony.hoshi.features.sync.TtuBookDataConverter
 import moe.antimony.hoshi.profiles.ProfileRepository
@@ -426,6 +428,37 @@ class HoshiBackupRepositoryTest {
         assertTrue(entries.contains("book-a/Sasayaki/sasayaki_audio.m4b"))
         assertEquals("null", exported["audioUri"].toString())
         assertEquals("sasayaki_audio.m4b", exported.getValue("audioFileName").jsonPrimitive.content)
+    }
+
+    @Test
+    fun audioFromAudiobookshelfStaysOutAndItsBookCanFetchItAgain() = runBlocking {
+        val source = Files.createTempDirectory("hoshi-abs-backup").toFile()
+        val target = Files.createTempDirectory("hoshi-abs-restore").toFile()
+        try {
+            val books = BookRepository(source)
+            val root = books.createBookDirectory("book")
+            books.saveMetadata(root, BookMetadata("id", title = "Book", lastAccess = 0.0))
+            val link = AbsLink("http://10.0.0.2", "library", "folder", "item", "Book", audioIno = "2")
+            link.save(root)
+            val playback = SasayakiPlaybackData(lastPosition = 42.0, audioFileName = AbsLink.audioName("m4b"))
+            books.saveSasayakiPlayback(root, playback)
+            root.resolve("Sasayaki").apply { mkdirs() }.resolve("abs_audio.m4b").writeText("large")
+
+            val output = ByteArrayOutputStream()
+            HoshiBackupRepository(source).exportBooks(output)
+            HoshiBackupRepository(target).restoreBooks(ByteArrayInputStream(output.toByteArray()))
+
+            val restored = target.resolve("Books/book")
+            assertFalse(restored.resolve("Sasayaki/abs_audio.m4b").exists())
+            assertEquals(link, AbsLink.load(restored))
+            val saved = BookRepository(target).loadSasayakiPlayback(restored)
+            assertEquals(42.0, saved!!.lastPosition, 0.0)
+            assertFalse(hasPlayableAudio(restored, saved) { true })
+            assertTrue(root.resolve("Sasayaki/abs_audio.m4b").exists())
+        } finally {
+            source.deleteRecursively()
+            target.deleteRecursively()
+        }
     }
 
     @Test

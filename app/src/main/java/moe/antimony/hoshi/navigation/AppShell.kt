@@ -46,6 +46,9 @@ import moe.antimony.hoshi.features.anki.AnkiConnectView
 import moe.antimony.hoshi.features.anki.AnkiQueueView
 import moe.antimony.hoshi.features.anki.AnkiAdvancedView
 import moe.antimony.hoshi.features.anki.AnkiCardFormatView
+import moe.antimony.hoshi.features.audiobookshelf.AbsBrowserView
+import moe.antimony.hoshi.features.audiobookshelf.AbsItemView
+import moe.antimony.hoshi.features.audiobookshelf.AbsSeriesView
 import moe.antimony.hoshi.features.bookshelf.BookshelfView
 import moe.antimony.hoshi.features.diagnostics.DiagnosticsView
 import moe.antimony.hoshi.features.diagnostics.DiagnosticsRecordKind
@@ -302,10 +305,32 @@ fun AppShell(
                         pendingImportUri = currentPendingImportUri,
                         onPendingImportConsumed = currentOnPendingImportConsumed,
                         onOpenReader = ::openReader,
+                        onOpenAudiobookshelf = { booksBackStack.add(AppRoute.AudiobookshelfRoute) },
                         layoutSpec = checkNotNull(LocalMainShellLayoutSpec.current),
                         modifier = Modifier.fillMaxSize(),
                     )
                 }
+                AppRoute.AudiobookshelfRoute -> AbsBrowserView(
+                    onClose = ::popRoute,
+                    onOpenItem = { booksBackStack.add(AppRoute.AudiobookshelfItemRoute(it.id, it.title)) },
+                    onOpenSeries = { libraryId, series, epubOnly ->
+                        booksBackStack.add(AppRoute.AudiobookshelfSeriesRoute(libraryId, series.id, series.name, epubOnly))
+                    },
+                )
+                is AppRoute.AudiobookshelfSeriesRoute -> AbsSeriesView(
+                    libraryId = route.libraryId,
+                    seriesId = route.seriesId,
+                    name = route.name,
+                    epubOnly = route.epubOnly,
+                    onClose = ::popRoute,
+                    onOpenItem = { booksBackStack.add(AppRoute.AudiobookshelfItemRoute(it.id, it.title)) },
+                )
+                is AppRoute.AudiobookshelfItemRoute -> AbsItemView(
+                    itemId = route.itemId,
+                    title = route.title,
+                    onClose = ::popRoute,
+                    onOpenReader = { openReader(it, false) },
+                )
                 AppRoute.DictionaryRoute -> DictionarySearchView(
                     session = dictionarySession,
                     isActive = selectedTab == MainTab.Dictionary,

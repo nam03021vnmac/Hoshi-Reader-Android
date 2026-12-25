@@ -400,6 +400,7 @@ class MainShellTest {
                         Button(onClick = { settingsBackStack.add(AppRoute.SyncQueueRoute) }) { Text("Open queue") }
                         Button(onClick = { settingsBackStack.popAppRoute() }) { Text("Back to settings") }
                     }
+                    AppRoute.AudiobookshelfRoute, is AppRoute.AudiobookshelfSeriesRoute, is AppRoute.AudiobookshelfItemRoute -> Text("Audiobookshelf content")
                     AppRoute.SyncQueueRoute -> Button(onClick = { settingsBackStack.popAppRoute() }) {
                         Text("Leave queue")
                     }

@@ -241,6 +241,14 @@ internal class SasayakiPlaybackController(
         audioAvailability.markAudioAvailable()
     }
 
+    /** A finished download for the open book. Without this the next save would drop its file name. */
+    internal fun attachDownloadedAudio(fileName: String) {
+        if (released || hasAudio) return
+        teardownPlayer(clearCue = false)
+        playbackPersistence.attachAudio(fileName)
+        audioAvailability.markAudioAvailable()
+    }
+
     override fun clearAudio() {
         clearPageRange()
         clearAutoPageHoldResume()

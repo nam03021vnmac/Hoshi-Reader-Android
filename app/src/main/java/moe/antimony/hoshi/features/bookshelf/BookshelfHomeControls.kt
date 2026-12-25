@@ -23,6 +23,7 @@ import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.CollectionsBookmark
 import androidx.compose.material.icons.rounded.CreateNewFolder
 import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.rounded.Dns
 import androidx.compose.material.icons.rounded.FileOpen
 import androidx.compose.material.icons.rounded.FolderOpen
 import androidx.compose.material.icons.rounded.TaskAlt
@@ -133,6 +134,7 @@ internal fun BookshelfAddMenu(
     onExpandedChange: (Boolean) -> Unit,
     onImportFiles: () -> Unit,
     onImportFolder: () -> Unit,
+    onOpenAudiobookshelf: () -> Unit,
     onCreateShelf: (() -> Unit)?,
 ) {
     fun choose(action: () -> Unit) {
@@ -153,6 +155,9 @@ internal fun BookshelfAddMenu(
                     SettingsActionRow(stringResource(R.string.bookshelf_import_folder), leadingContent = {
                         Icon(Icons.Rounded.FolderOpen, null)
                     }) { choose(onImportFolder) }
+                    SettingsActionRow(stringResource(R.string.abs_title), leadingContent = {
+                        Icon(Icons.Rounded.Dns, null)
+                    }) { choose(onOpenAudiobookshelf) }
                     if (onCreateShelf != null) {
                         SettingsActionRow(stringResource(R.string.bookshelf_new_shelf), leadingContent = {
                             Icon(Icons.Rounded.CreateNewFolder, null)
@@ -182,6 +187,7 @@ internal fun BookshelfAddMenu(
         ) {
             HoshiFabMenuItem(R.string.bookshelf_import_files, Icons.Rounded.FileOpen, expanded) { choose(onImportFiles) }
             HoshiFabMenuItem(R.string.bookshelf_import_folder, Icons.Rounded.FolderOpen, expanded) { choose(onImportFolder) }
+            HoshiFabMenuItem(R.string.abs_title, Icons.Rounded.Dns, expanded) { choose(onOpenAudiobookshelf) }
             if (onCreateShelf != null) {
                 HoshiFabMenuItem(R.string.bookshelf_new_shelf, Icons.Rounded.CreateNewFolder, expanded) { choose(onCreateShelf) }
             }
