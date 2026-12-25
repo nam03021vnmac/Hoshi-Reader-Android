@@ -30,6 +30,7 @@ import moe.antimony.hoshi.epub.ReadingSessions
 import moe.antimony.hoshi.epub.ShelfChange
 import moe.antimony.hoshi.epub.readBookEpubFile
 import moe.antimony.hoshi.epub.SasayakiPlaybackData
+import moe.antimony.hoshi.epub.holdsPdf
 import moe.antimony.hoshi.epub.writeBookJson
 import moe.antimony.hoshi.epub.writeBookCoverThumbnail
 import moe.antimony.hoshi.features.sasayaki.SasayakiTranscriptStore
@@ -68,14 +69,31 @@ class SyncStorage @Inject constructor(
         statistics.onSave = { folder, sessions -> handleSessionsChange(folder.syncKey(), sessions) }
         books.onBookChange = { key, fileType ->
             transaction {
-                handleBookChange(key)
-                if (fileType != null) {
-                    markFileChanged(key, fileType)
-                    saveChanges(false)
+                if (!isLocalOnly(key)) {
+                    handleBookChange(key)
+                    if (fileType != null) {
+                        markFileChanged(key, fileType)
+                        saveChanges(false)
+                    }
                 }
             }
         }
         books.onShelvesChange = ::handleShelvesChange
+    }
+
+    /** PDFs never get a sync record, so nothing about them reaches Drive or is changed by it. */
+    internal suspend fun isLocalOnly(key: String): Boolean = transaction {
+        books.loadMetadata(resolveBookDirectory(key))?.isPdf == true
+    }
+
+    /** Leaves the folder of a local PDF alone when Drive has a book with the same key. */
+    internal suspend fun skipLocalOnly(key: String): Boolean = transaction {
+        if (books.loadMetadata(bookDirectory(key))?.isPdf != true) return@transaction false
+        if (state.books[key] != null) {
+            removeRecord(key)
+            save()
+        }
+        true
     }
 
     suspend fun <T> transaction(action: suspend () -> T): T = withContext(ioDispatcher) {
@@ -159,7 +177,7 @@ class SyncStorage @Inject constructor(
     suspend fun hasData(): Boolean = transaction {
         if (books.loadShelfList().values.any { it.value != null }) return@transaction true
         bookDirectoryCandidates().any { root ->
-            val metadata = books.loadMetadata(root) ?: return@any false
+            val metadata = books.loadMetadata(root)?.takeUnless { it.isPdf } ?: return@any false
             if (metadata.completed?.value != null) return@any true
             if (root.parentFile!!.name == "statistics_archive") statistics.loadSessions(root).values.any { it.value != null }
             else metadata.epub != null || metadata.epubRemoved || state.books[root.name.syncKey()]?.unappliedEpubRemoval(metadata) != null
@@ -211,6 +229,10 @@ class SyncStorage @Inject constructor(
             val archived = root.parentFile!!.name == "statistics_archive"
             // Existing live records need no preparation; avoid decoding their metadata again.
             val key = root.name.syncKey()
+            if (root.holdsPdf()) {
+                if (!archived) skipLocalOnly(key)
+                continue
+            }
             val record = state.books[key]
             if (!archived && record != null) {
                 // Older shelf loaders could recreate a deleted book's directory. Reapply
@@ -231,6 +253,7 @@ class SyncStorage @Inject constructor(
     suspend fun prepareBook(root: File) = transaction {
         val key = root.name.syncKey()
         if (state.books[key] != null) return@transaction
+        if (books.loadMetadata(root)?.isPdf == true) return@transaction
         val archived = root.parentFile!!.name == "statistics_archive"
         var record = SyncRecord(generation = if (archived) 0 else 1, deleted = archived)
         if (!archived && books.loadMetadata(root)?.epubRemoved == true) {
@@ -283,6 +306,7 @@ class SyncStorage @Inject constructor(
         val oldRecord = state.books[key]
         val bookURL = bookDirectory(key)
         val existing = books.loadMetadata(bookURL)
+        if (existing?.isPdf == true) return@transaction
         val folder = existing?.folder ?: bookURL.name
         var changed = existing != null && (book.deleted || oldRecord?.generation != book.generation)
         if (book.deleted && existing != null) {
@@ -560,6 +584,17 @@ class SyncStorage @Inject constructor(
                 beforeDelete()
                 prepareBook(root)
             }
+            if (books.loadMetadata(root)?.isPdf == true) {
+                statistics.archiveBook(root)
+                val archive = bookDirectory(key, true)
+                val worthKeeping = statistics.loadSessions(archive).values.any { it.value != null } ||
+                    books.loadMetadata(archive)?.completed?.value != null
+                if (!worthKeeping) archive.deleteRecursively()
+                check(root.deleteRecursively()) { "Could not remove the book directory." }
+                skipLocalOnly(key)
+                notifyLocalFileEdit(publishToBookshelf = expected == null)
+                return@transaction
+            }
             statistics.archiveBook(root)
             val archive = bookDirectory(key, true)
             val sessions = statistics.loadSessions(archive)
@@ -596,6 +631,7 @@ class SyncStorage @Inject constructor(
     }
 
     suspend fun handleBookChange(folder: String) = transaction {
+        if (isLocalOnly(folder)) return@transaction
         if (state.books[folder] == null) {
             prepareBook(resolveBookDirectory(folder))
             save()
@@ -675,7 +711,7 @@ class SyncStorage @Inject constructor(
         }
 
     suspend fun bookDirectories(): List<File> = transaction {
-        bookDirectoryCandidates().filter { books.loadMetadata(it) != null }
+        bookDirectoryCandidates().filter { books.loadMetadata(it)?.isPdf == false }
     }
 
     suspend fun bookDirectory(folder: String, archived: Boolean = false): File = withContext(ioDispatcher) {
@@ -689,6 +725,7 @@ class SyncStorage @Inject constructor(
     }
 
     private suspend fun handleSessionsChange(folder: String, sessions: ReadingSessions) = transaction {
+        if (isLocalOnly(folder)) return@transaction
         if (state.books[folder] == null) {
             prepareBook(resolveBookDirectory(folder))
             save()

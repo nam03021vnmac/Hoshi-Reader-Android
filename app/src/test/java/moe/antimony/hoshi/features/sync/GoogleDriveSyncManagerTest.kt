@@ -1987,6 +1987,83 @@ class GoogleDriveSyncManagerTest {
         assertEquals(reference.modified, f.store.state.books.getValue("book-a").sources[SyncFileType.epub])
     }
 
+    private suspend fun Fixture.addPdf(folder: String): File {
+        val root = books.createBookDirectory(folder)
+        root.resolve("$folder.pdf").writeText("pdf-content")
+        root.resolve("cover.jpg").writeText("cover")
+        books.saveMetadata(root, BookMetadata("PDF", "Scan", folder = folder, pdf = "$folder.pdf", cover = "Books/$folder/cover.jpg", lastAccess = 0.0))
+        books.saveBookInfo(root, moe.antimony.hoshi.epub.BookInfo(10, emptyMap()))
+        return root
+    }
+
+    @Test fun pdfsStayOutOfDriveThroughEveryChangeAndDeletion() = runTest {
+        val f = fixture()
+        f.manager.sync()
+        runCurrent()
+        val before = f.remote.entries.keys.toSet()
+        val root = f.addPdf("scan")
+        f.books.saveShelves(listOf(moe.antimony.hoshi.epub.BookShelf("Shelf", listOf("PDF"))))
+        f.books.saveBookmark(root, moe.antimony.hoshi.epub.Bookmark(3, 0.0, 4))
+        f.books.statisticsStore.saveTrackedSession(root, "session", moe.antimony.hoshi.epub.ReadingSession(1_700_000_000_000, 1_700_000_060_000, 400, 60.0))
+        f.books.markRead(root)
+        assertEquals(9, f.books.loadBookmark(root)?.chapterIndex)
+        f.books.onBookChange!!("scan", SyncFileType.cover)
+        f.store.prepareLibrary()
+        f.manager.sync()
+        runCurrent()
+        assertTrue(f.store.state.books.isEmpty())
+        assertEquals("pdf-content", root.resolve("scan.pdf").readText())
+
+        f.store.deleteBook(BookEntry(root, f.books.loadMetadata(root)!!))
+        assertFalse(root.exists())
+        val archive = f.store.bookDirectory("scan", archived = true)
+        assertEquals(1, f.books.loadSessions(archive).size)
+        f.store.prepareLibrary()
+        f.manager.sync()
+        runCurrent()
+
+        assertTrue(f.store.state.books.isEmpty())
+        val added = (f.remote.entries.keys - before).map { f.remote.entries.getValue(it).file.name }
+        assertEquals(listOf(".shelves.json"), added)
+        assertTrue(archive.exists())
+    }
+
+    @Test fun aDriveBookInTheFolderOfAPdfNeitherReplacesNorDeletesIt() = runTest {
+        for (deleted in listOf(false, true)) {
+            val f = fixture()
+            val root = f.addPdf("book-a")
+            val metadata = f.books.loadMetadata(root)
+            val remote = SyncFormat.encode(if (deleted) remoteBook.delete() else remoteBook)
+            f.remote.addState("a", "book-a.json", remote)
+            f.manager.sync()
+            runCurrent()
+            assertEquals(metadata, f.books.loadMetadata(root))
+            assertEquals("pdf-content", root.resolve("book-a.pdf").readText())
+            assertNull(f.store.state.books["book-a"])
+            assertEquals(remote, f.remote.entries.getValue("a").data)
+            assertFalse(f.manager.state.value.attachPending)
+        }
+    }
+
+    @Test fun takingTheLibraryFromDriveKeepsPdfs() = runTest {
+        val f = fixture()
+        val pdf = f.addPdf("scan")
+        val epub = f.books.createBookDirectory("local")
+        f.books.saveMetadata(epub, BookMetadata("ID", "Local", folder = "local", epub = "local.epub", lastAccess = 0.0))
+        epub.resolve("local.epub").writeText("epub")
+        f.remote.addState("a", "book-a.json", SyncFormat.encode(remoteBook))
+        f.manager.sync()
+        runCurrent()
+        assertTrue(f.manager.state.value.attachPending)
+        f.manager.attach(AttachChoice.Cloud)
+        runCurrent()
+        assertFalse(epub.exists())
+        assertEquals("pdf-content", pdf.resolve("scan.pdf").readText())
+        assertTrue(f.store.bookDirectory("book-a").isDirectory)
+        f.manager.resetConnection()
+        assertTrue(pdf.resolve("scan.pdf").isFile)
+    }
+
     @Test fun liveTranscriptionUploadsOnlyTheMatchSavedOnPause() = transcriptionUploadsFinalMatch(false)
 
     @Test fun completedTranscriptionWhileSyncIsDisabledUploadsOnceAfterEnabling() = transcriptionUploadsFinalMatch(true)

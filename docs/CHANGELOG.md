@@ -12,6 +12,10 @@ Release notes for v1.4.0 and earlier are in [CHANGELOG_ARCHIVE.md](CHANGELOG_ARC
 - Download EPUBs from Audiobookshelf with their audiobook and subtitles, which are matched to the book automatically. Downloads continue in the background and can be resumed after an interruption.
 - Fetch the audio or subtitles a book from Audiobookshelf is missing, for example after restoring a backup, which leaves downloaded audio out.
 - Upload a book's matched subtitles to its Audiobookshelf folder from the audiobook panel's Resources tab.
+- Import PDF files from the file picker, a folder or another app's **Open with** menu, and find them on your shelves beside your EPUB books.
+- Read PDFs one page at a time or by continuous scrolling, turn pages right to left or left to right, and zoom in on a page.
+- Tap a word in a PDF with embedded text to look it up, listen to it and add it to Anki, including vertical Japanese text.
+- Choose part of any PDF page as the book's cover.
 
 ### Changed
 

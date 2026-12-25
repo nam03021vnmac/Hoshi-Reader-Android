@@ -1079,6 +1079,18 @@ class BookshelfViewModelTest {
     }
 
     @Test
+    fun aPdfOpensWithoutADownload() {
+        val pdf = bookEntry("pdf").let { it.copy(metadata = it.metadata.copy(epub = null, pdf = "pdf.pdf")) }
+        var downloads = 0
+        val repository = FakeBookshelfRepository(entries = listOf(pdf), openBookId = "pdf", downloadBookOperation = { _, _ -> downloads++ })
+        val viewModel = BookshelfViewModel(repository, testScope())
+        viewModel.openBook(pdf)
+        assertEquals("pdf", viewModel.uiState.value.openReaderBookId)
+        assertFalse(viewModel.uiState.value.openReaderSkipSync)
+        assertEquals(0, downloads)
+    }
+
+    @Test
     fun tappingAnotherCloudBookKeepsPreviousDownloadAndSkipsSecondOpenSync() {
         val first = bookEntry("first")
         val second = bookEntry("second")

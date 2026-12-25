@@ -159,6 +159,9 @@ class BookRepository private constructor(
     suspend fun createBookDirectoryForImportedTitle(title: String): File =
         fileDataSource.createBookDirectoryForImportedTitle(title)
 
+    /** Where a book folder is or would be, without creating it. */
+    internal suspend fun bookFolder(folder: String): File = withContext(ioDispatcher) { fileDataSource.bookFolder(folder) }
+
     internal suspend fun resolveTtuImportDestination(title: String): File = withContext(ioDispatcher) {
         fileDataSource.resolveBookDirectoryForImportedTitle(title).also { root ->
             require(root.parentFile == fileDataSource.booksDirectory.canonicalFile) { "Unsafe TTU book directory: ${root.path}" }
@@ -269,8 +272,20 @@ class BookRepository private constructor(
         fileDataSource.epubFile(bookRoot, metadata)
 
     suspend fun exportEpub(entry: BookEntry, output: java.io.OutputStream) = withContext(ioDispatcher) {
-        val epub = epubFile(entry) ?: error("Book does not have a packed EPUB.")
+        val epub = pdfFile(entry) ?: epubFile(entry) ?: error("Book does not have a packed EPUB.")
         epub.inputStream().use { input -> input.copyTo(output) }
+    }
+
+    suspend fun pdfFile(entry: BookEntry): File? = withContext(ioDispatcher) {
+        val name = entry.metadata.pdf?.takeIf { it.isNotBlank() } ?: return@withContext null
+        val root = entry.root.canonicalFile
+        root.resolve(name).canonicalFile.takeIf { it.parentFile == root && it.isFile }
+    }
+
+    /** Makes a PDF the most recently read book. An EPUB is recorded with what was parsed from it. */
+    suspend fun markOpened(entry: BookEntry) = storageLock.withLock {
+        val current = loadMetadata(entry.root)
+        if (current?.id == entry.metadata.id) saveMetadata(entry.root, current.copy(lastAccess = currentAppleReferenceDateSeconds()))
     }
 
     suspend fun metadataCoverPath(bookRoot: File, parsedBook: EpubBook): String? =
@@ -721,7 +736,8 @@ class BookRepository private constructor(
             if (metadata.epubRemoved || metadata.completed?.value != null) return@withLock
             val info = loadBookInfo(bookRoot)
             val count = info?.characterCount ?: metadata.characterCount?.takeIf { it > 0 } ?: return@withLock
-            val lastChapter = info?.chapterInfo?.values?.mapNotNull { it.spineIndex }?.maxOrNull() ?: 0
+            val lastChapter = if (metadata.isPdf) count - 1
+                else info?.chapterInfo?.values?.mapNotNull { it.spineIndex }?.maxOrNull() ?: 0
             withContext(NonCancellable) {
                 saveReadingStatus(bookRoot, metadata, completedDate, Bookmark(lastChapter, 1.0, count))
             }
@@ -792,6 +808,15 @@ interface ReaderRouteBookRepository {
     fun currentAppleReferenceDateSeconds(): Double
 }
 
+private val pdfProbeJson = Json { ignoreUnknownKeys = true }
+
+/** Damaged metadata is reported by the caller that needs it. */
+internal fun File.holdsPdf(): Boolean = try {
+    pdfProbeJson.readBookMetadata(this)?.isPdf == true
+} catch (_: BookMetadataReadException) {
+    false
+}
+
 internal fun BookEntry.requireCurrentEpub(current: BookMetadata?) {
     check(current != null && current.id == metadata.id && current.epub == metadata.epub && !current.epubRemoved) {
         "Book changed while processing its EPUB"
@@ -846,6 +871,8 @@ class BookFileDataSource(
         return root
     }
 
+    internal fun bookFolder(folder: String): File = resolveBookDirectory(folder)
+
     suspend fun createBookDirectoryForImportedTitle(title: String): File = withContext(ioDispatcher) {
         resolveBookDirectoryForImportedTitle(title).apply { mkdirs() }
     }
@@ -853,7 +880,9 @@ class BookFileDataSource(
     internal fun resolveBookDirectoryForImportedTitle(title: String): File {
         val safeTitle = title.toImportedBookStorageName()
         require(safeTitle.isNotBlank()) { "EPUB title is empty" }
-        return resolveBookDirectory(safeTitle)
+        val root = resolveBookDirectory(safeTitle)
+        // A restored iOS library keeps PDFs in the folder an EPUB of the same title would use.
+        return if (root.holdsPdf()) resolveBookDirectory("$safeTitle (EPUB)".fitBookStorageName()) else root
     }
 
     suspend fun coverFile(entry: BookEntry): File? = withContext(ioDispatcher) {

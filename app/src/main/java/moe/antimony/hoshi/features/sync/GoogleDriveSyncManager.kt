@@ -42,6 +42,8 @@ import moe.antimony.hoshi.epub.MAX_PATH_COMPONENT_UTF8_BYTES
 import moe.antimony.hoshi.epub.BookMetadata
 import moe.antimony.hoshi.epub.BookRepository
 import moe.antimony.hoshi.epub.EpubBookParser
+import moe.antimony.hoshi.epub.holdsPdf
+import moe.antimony.hoshi.epub.STATISTICS_ARCHIVE_DIRECTORY
 import moe.antimony.hoshi.epub.writeBookJson
 import moe.antimony.hoshi.features.bookshelf.BookCoverSource
 import moe.antimony.hoshi.features.bookshelf.toBookCoverSource
@@ -374,8 +376,17 @@ class GoogleDriveSyncManager internal constructor(
     private suspend fun clearLibrary() {
         for (root in books.loadAllBooks()) stopReader?.invoke(root.name.syncKey())
         store.transaction {
-            filesDir.resolve("Books").deleteRecursively()
-            filesDir.resolve("Books").mkdirs()
+            // PDFs are not synced, so taking the library from Drive must not delete them.
+            val directory = filesDir.resolve("Books")
+            for (item in directory.listFiles().orEmpty()) {
+                if (item.name == STATISTICS_ARCHIVE_DIRECTORY) {
+                    item.listFiles().orEmpty().filterNot { it.holdsPdf() }.forEach { it.deleteRecursively() }
+                    if (item.list().isNullOrEmpty()) item.deleteRecursively()
+                } else if (!item.holdsPdf()) {
+                    item.deleteRecursively()
+                }
+            }
+            directory.mkdirs()
             store.reload()
         }
         store.notifyBooksChanged()
@@ -789,6 +800,7 @@ class GoogleDriveSyncManager internal constructor(
     }
 
     private suspend fun syncFiles(key: String, listing: Listing, automatic: Boolean) {
+        if (store.skipLocalOnly(key)) return
         val failures = mutableListOf<Pair<UiText, Throwable>>()
         suspend fun attempt(operation: (String) -> UiText, action: suspend () -> Unit) {
             val error = runCatching { action() }.exceptionOrNull() ?: return
@@ -1122,6 +1134,7 @@ class GoogleDriveSyncManager internal constructor(
     }
 
     private suspend fun syncBook(key: String, listed: List<GoogleDriveFile>? = null) {
+        if (store.skipLocalOnly(key)) return
         val (files, state) = remoteState(key, listed) ?: return
         var remote = state
         var versions = fileVersions(files)
@@ -1506,7 +1519,7 @@ class GoogleDriveSyncManager internal constructor(
     private suspend fun removePlaceholders() {
         for (root in books.loadAllBooks()) {
             val book = books.loadMetadata(root) ?: continue
-            if (book.epub != null || book.epubRemoved || store.state.books[root.name.syncKey()]?.unappliedEpubRemoval(book) != null) continue
+            if (!book.isCloudPlaceholder || book.epubRemoved || store.state.books[root.name.syncKey()]?.unappliedEpubRemoval(book) != null) continue
             if (book.completed?.value != null || books.loadSessions(root).values.any { it.value != null }) books.statisticsStore.archiveBook(root)
             else store.removeRecord(book.folder!!.syncKey())
             root.deleteRecursively()

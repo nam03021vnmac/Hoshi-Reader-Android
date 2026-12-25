@@ -27,6 +27,9 @@ internal class ReaderRouteStateHolder(
         runCatching {
             val stored = repository.loadBookEntry(bookId)
                 ?: error("Book not found.")
+            if (stored.metadata.isPdf) {
+                return@runCatching ReaderRouteLoadState.Pdf(stored, resolveBookCover(stored.root, stored.metadata.cover))
+            }
             val entry = prepareEpub(stored)
             check(!entry.metadata.epubRemoved) { "The EPUB was removed." }
             val cachedBookInfo = repository.loadReaderBookInfo(entry.root)
@@ -94,6 +97,9 @@ internal sealed interface ReaderRouteLoadState {
         val bookCoverFile: File?,
         val bookmark: Bookmark?,
     ) : ReaderRouteLoadState
+
+    /** Opened by the PDF reader itself. */
+    data class Pdf(val entry: BookEntry, val bookCoverFile: File?) : ReaderRouteLoadState
 
     data class Error(val cause: Throwable) : ReaderRouteLoadState
 }

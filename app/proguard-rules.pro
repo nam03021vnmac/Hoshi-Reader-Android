@@ -45,3 +45,8 @@
 
 # ONNX Runtime's JNI library looks up these classes, fields and constructors by name.
 -keep class ai.onnxruntime.** { *; }
+
+# PDFium's JNI layer finds these classes, constructors and callbacks by name. Only the
+# unused pdfiumandroid facade ships consumer rules, so the core module needs its own.
+-keep class io.legere.pdfiumandroid.** { *; }
+-keep class moe.antimony.hoshi.features.pdf.engine.PdfiumNative { *; }

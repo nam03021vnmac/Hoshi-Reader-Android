@@ -1,0 +1,184 @@
+package moe.antimony.hoshi.features.pdf.text
+
+import java.util.concurrent.atomic.AtomicInteger
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class PdfTextLayerProviderTest {
+    @get:Rule val temporary = TemporaryFolder()
+    private val store by lazy { PdfTextLayerStore(temporary.root) }
+
+    private class Source(private val embeddedPages: Set<Int> = emptySet()) : PdfPageTextSource {
+        val recognized = mutableListOf<Int>()
+        val read = mutableListOf<Int>()
+        var gate: CompletableDeferred<Unit>? = null
+
+        override suspend fun embeddedText(pageIndex: Int): PdfTextLayer? {
+            read += pageIndex
+            return if (pageIndex in embeddedPages) layer(pageIndex, PdfTextSource.Embedded, "pdfium") else null
+        }
+
+        override suspend fun pageBounds(pageIndex: Int) = PdfRect(0f, 0f, 200f, 200f)
+
+        override suspend fun recognize(pageIndex: Int, recognizer: PdfTextRecognizer): PdfTextLayer {
+            recognized += pageIndex
+            gate?.await()
+            return layer(pageIndex, PdfTextSource.Ocr, recognizer.identifier)
+        }
+
+        private fun layer(pageIndex: Int, source: PdfTextSource, engine: String) = PdfTextLayer(
+            pageIndex = pageIndex, source = source, engine = engine,
+            lines = listOf(PdfTextLine(false, glyphs = List(10) { PdfGlyph("字", PdfRect(it * 20f, 0f, it * 20f + 20, 20f)) })),
+        )
+    }
+
+    private class Recognizer(override val identifier: String) : PdfTextRecognizer {
+        override suspend fun recognize(bitmap: android.graphics.Bitmap) = error("The source fakes it")
+    }
+
+    private fun ocr(engine: String, installed: Boolean = true, mode: PdfOcrMode = PdfOcrMode.Auto) =
+        PdfOcrConfiguration(mode, if (installed) Recognizer(engine) else null, engine)
+
+    private fun TestScope.provider(source: Source, configuration: PdfOcrConfiguration, pages: Int = 20) = PdfTextLayerProvider(
+        this, source, store, StandardTestDispatcher(testScheduler), store.loadInfo() ?: PdfInfo(pages), configuration,
+    )
+
+    @Test fun decidesPerPageAndCachesRecognizedPagesByEngine() = runTest {
+        val source = Source(embeddedPages = setOf(0))
+        val provider = provider(source, ocr("a"))
+        assertEquals(PdfTextSource.Embedded, provider.layer(0).source)
+        assertEquals("a", provider.layer(1).engine)
+        assertEquals(listOf(1), source.recognized)
+        assertNull(store.loadLayer(0))
+        assertNotNull(store.loadLayer(1))
+        provider.close()
+        assertEquals(listOf(PdfTextSource.Embedded, PdfTextSource.Ocr), store.loadInfo()!!.pageSources.take(2))
+        assertEquals(listOf(10, 10, null), store.loadInfo()!!.pageCharacterCounts.take(3))
+
+        val reopened = provider(source, ocr("a"))
+        reopened.layer(1)
+        assertEquals(listOf(1), source.recognized)
+        reopened.configure(ocr("b", installed = false))
+        assertEquals("a", reopened.layer(1).engine)
+        reopened.configure(ocr("b"))
+        assertEquals("b", reopened.layer(1).engine)
+        assertEquals(listOf(1, 1), source.recognized)
+        reopened.close()
+    }
+
+    @Test fun concurrentRequestsShareOneBuildThatSurvivesACancelledCaller() = runTest {
+        val source = Source().apply { gate = CompletableDeferred() }
+        val provider = provider(source, ocr("a"))
+        val first = async { provider.layer(2) }
+        val others = List(3) { async { provider.layer(2) } }
+        runCurrent()
+        first.cancel()
+        source.gate!!.complete(Unit)
+        assertEquals(1, others.awaitAll().distinct().size)
+        assertEquals(listOf(2), source.recognized)
+        provider.close()
+    }
+
+    @Test fun withoutOcrPagesWithoutTextAreEmptyAndWithoutAModelTheyFail() = runTest {
+        val provider = provider(Source(), PdfOcrConfiguration.Off)
+        assertEquals(PdfTextSource.Empty, provider.layer(0).source)
+        provider.configure(ocr("a", installed = false))
+        assertTrue(runCatching { provider.layer(0) }.exceptionOrNull() is PdfRecognizerMissingException)
+        assertTrue(runCatching { provider.rebuildWithOcr(0) }.exceptionOrNull() is PdfRecognizerMissingException)
+        provider.close()
+    }
+
+    @Test fun pagesAreOnlyRecognizedOverTheirOwnTextWhenAsked() = runTest {
+        val source = Source(embeddedPages = setOf(0, 1))
+        val provider = provider(source, ocr("a"))
+        provider.layer(0)
+        assertEquals(PdfTextSource.Ocr, provider.rebuildWithOcr(0).source)
+        assertEquals(setOf(0), store.loadInfo()!!.ocrPages)
+        assertEquals(PdfTextSource.Embedded, provider.layer(1).source)
+        provider.updateInfo { it.copy(forceOCR = true) }
+        assertEquals(PdfTextSource.Ocr, provider.layer(1).source)
+        provider.configure(PdfOcrConfiguration.Off)
+        assertEquals(PdfTextSource.Embedded, provider.layer(0).source)
+        provider.close()
+    }
+
+    @Test fun prefetchGoesForwardFirstAndMemoryIsBounded() = runTest {
+        val source = Source()
+        val provider = provider(source, ocr("a"))
+        provider.prefetch(5, 2)
+        advanceUntilIdle()
+        assertEquals(listOf(5, 6, 4, 7, 3), source.recognized)
+        provider.prefetch(0, 2, forward = false)
+        advanceUntilIdle()
+        assertEquals(listOf(0, 1, 2), source.recognized.drop(5))
+        repeat(20) { provider.layer(it) }
+        assertNull(provider.cachedLayer(0))
+        assertNotNull(provider.cachedLayer(19))
+        provider.close()
+    }
+
+    @Test fun countingAlonePrefetchesNoRecognition() = runTest {
+        val source = Source(embeddedPages = setOf(1))
+        val provider = provider(source, ocr("a"))
+        provider.prefetch(0, 0)
+        advanceUntilIdle()
+        provider.prefetch(1, 0)
+        advanceUntilIdle()
+        assertTrue(source.recognized.isEmpty())
+        assertEquals(10, provider.characterCount(1))
+        provider.close()
+    }
+
+    @Test fun closingStopsWorkAndSavesWhatIsKnown() = runTest {
+        val source = Source(embeddedPages = setOf(0)).apply { gate = CompletableDeferred() }
+        val provider = provider(source, ocr("a"))
+        provider.layer(0)
+        val waiting = async { runCatching { provider.layer(1) } }
+        runCurrent()
+        provider.close()
+        assertTrue(waiting.await().isFailure)
+        assertEquals(10, store.loadInfo()!!.pageCharacterCounts[0])
+        assertNull(store.loadLayer(1))
+        assertFalse(temporary.root.walk().any { it.name.endsWith(".tmp") })
+    }
+
+    @Test fun recognizingEverythingReportsProgressAndResumesFromTheCache() = runTest {
+        val source = Source(embeddedPages = setOf(1))
+        val progress = AtomicInteger()
+        val provider = provider(source, ocr("a"), pages = 4)
+        provider.layer(2)
+        provider.recognizeAll { done, total ->
+            assertEquals(4, total)
+            assertEquals(progress.incrementAndGet(), done)
+        }
+        assertEquals(4, progress.get())
+        assertEquals(listOf(2, 0, 3), source.recognized)
+        provider.close()
+    }
+
+    @Test fun damagedOrOutdatedCacheFilesAreIgnored() {
+        temporary.root.resolve("textlayer").mkdirs()
+        temporary.root.resolve("textlayer/page-00000.json").writeText("{broken")
+        temporary.root.resolve("textlayer/page-00001.json").writeText("""{"version":4,"pageIndex":1,"source":"ocr","engine":"ios","lines":[]}""")
+        temporary.root.resolve("pdfinfo.json").writeText("""{"pageCount":2,"pageSources":[],"pageCharacterCounts":[]}""")
+        assertNull(store.loadLayer(0))
+        assertNull(store.loadLayer(1))
+        assertNull(store.loadInfo())
+    }
+}

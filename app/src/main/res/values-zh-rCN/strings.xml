@@ -39,7 +39,7 @@
     <string name="settings_retry" comment="Retry loading persisted settings.">重试</string>
     <string name="none" comment="Generic empty value label, intentionally matching bookshelf_no_shelf.">无</string>
     <string name="dialog_error_title">错误</string>
-    <string name="import_select_epub_book">请选择 .epub EPUB 书籍文件。</string>
+    <string name="import_select_epub_book">请选择 .epub 或 .pdf 书籍文件。</string>
     <string name="import_select_srt_subtitle">请选择 .srt 字幕文件。</string>
     <string name="import_select_audiobook">请选择 .mp3、.m4b、.m4a 或 .opus 有声书文件。</string>
     <string name="import_select_audio_database">请选择 .db 音频数据库文件。</string>
@@ -95,17 +95,17 @@
     <string name="settings_title" comment="Shared label for settings page titles distinct from the main tab key.">设置</string>
     <string name="settings_language">语言</string>
     <string name="language_follow_system">跟随系统</string>
-    <string name="bookshelf_open_failed">无法打开 EPUB。</string>
-    <string name="bookshelf_import_failed">无法导入 EPUB。</string>
+    <string name="bookshelf_open_failed">无法打开书籍。</string>
+    <string name="bookshelf_import_failed">无法导入书籍。</string>
     <string name="bookshelf_import_failed_list_format" comment="Bookshelf batch import failure summary; intentionally matches the dictionary batch import format.">导入失败：\n%1$s</string>
     <string name="bookshelf_import_files">导入文件</string>
     <string name="bookshelf_import_folder">导入文件夹</string>
     <string name="bookshelf_scanning_folder">正在扫描文件夹…</string>
-    <string name="bookshelf_no_epub_files_found">未找到 EPUB 文件。</string>
-    <string name="bookshelf_importing_epub">正在导入 EPUB…</string>
+    <string name="bookshelf_no_epub_files_found">未找到 EPUB 或 PDF 文件。</string>
+    <string name="bookshelf_importing_epub">正在导入书籍…</string>
     <string name="bookshelf_deleting">正在删除…</string>
-    <string name="bookshelf_exporting_epub">正在导出 EPUB…</string>
-    <string name="bookshelf_export_failed">无法导出 EPUB。</string>
+    <string name="bookshelf_exporting_epub">正在导出书籍…</string>
+    <string name="bookshelf_export_failed">无法导出书籍。</string>
     <string name="bookshelf_exported_epub_format">已导出 %1$s。</string>
     <string name="bookshelf_importing_named_format">正在导入 %1$s…</string>
     <string name="bookshelf_importing_progress_format">正在导入 %1$d / %2$d…</string>
@@ -183,7 +183,7 @@
     <string name="bookshelf_cover_mode_show">显示</string>
     <string name="bookshelf_cover_mode_blur">模糊</string>
     <string name="bookshelf_cover_mode_hide">隐藏</string>
-    <string name="bookshelf_import_epub">导入 EPUB</string>
+    <string name="bookshelf_import_epub">导入书籍</string>
     <string name="bookshelf_sync" comment="Bookshelf sync action, intentionally matching the Statistics settings Sync heading.">同步</string>
     <string name="bookshelf_move">移动</string>
     <string name="bookshelf_mark">标记</string>
@@ -219,7 +219,10 @@
     <string name="bookshelf_shelf_name">书架名称</string>
     <string name="bookshelf_add_shelf">添加书架</string>
     <string name="bookshelf_empty_title">没有书籍</string>
-    <string name="bookshelf_empty_message">使用 + 按钮导入 EPUB 开始阅读。</string>
+    <string name="bookshelf_empty_message">使用 + 按钮导入 EPUB 或 PDF 开始阅读。</string>
+    <string name="pdf_error_unreadable">文件已损坏或不是 PDF。</string>
+    <string name="pdf_error_password_protected">不支持受密码保护的 PDF。</string>
+    <string name="pdf_error_empty">PDF 没有页面。</string>
     <string name="bookshelf_read">已读</string>
     <plurals name="bookshelf_card_book_count">
         <item quantity="other">%1$d 本书</item>
@@ -800,7 +803,7 @@
     </plurals>
     <string name="about_storage_no_leftovers">未找到可清理的应用存储残留。</string>
     <string name="about_storage_category_anki_media_cache">Anki 媒体缓存</string>
-    <string name="about_storage_category_epub_import_residue">中断的 EPUB 导入</string>
+    <string name="about_storage_category_epub_import_residue">中断的书籍导入</string>
     <string name="about_storage_category_backup_restore_residue">中断的备份恢复</string>
     <string name="about_storage_category_dictionary_import_residue">中断的辞典导入</string>
     <string name="about_storage_category_local_audio_import_residue">中断的本地音频导入</string>
@@ -1565,4 +1568,21 @@
     <string name="credit_onnxruntime">ONNX Runtime</string>
     <string name="credit_paddleocr">PaddleOCR</string>
     <string name="credit_ppocr_manga">PP-OCRv6_manga</string>
+    <string name="pdf_settings">PDF 设置</string>
+    <string name="pdf_choose_cover">选择封面</string>
+    <string name="pdf_page_mode">翻页方式</string>
+    <string name="pdf_page_mode_paged">分页</string>
+    <string name="pdf_right_to_left">从右向左翻页</string>
+    <string name="pdf_right_to_left_description">下一页在左侧，与日文书籍相同。</string>
+    <string name="pdf_prefetch_pages">预备相邻页面</string>
+    <string name="pdf_prefetch_pages_description">提前准备当前页前后多少页的文字，以便查词。</string>
+    <string name="pdf_page_of">第 %1$d 页，共 %2$d 页</string>
+    <string name="pdf_go_to_page">前往页面</string>
+    <string name="pdf_no_outline">此 PDF 没有目录。</string>
+    <string name="pdf_cover_hint">将方框拖到封面上</string>
+    <string name="pdf_cover_use">设为封面</string>
+    <string name="pdf_cover_updated">封面已更新</string>
+    <string name="pdf_cover_failed">无法保存封面</string>
+    <string name="pdf_save_failed">无法读取或保存此 PDF 的部分阅读数据。</string>
+    <string name="pdf_statistics_note">翻过带有可读文字的页面时，才会计入字数。</string>
 </resources>

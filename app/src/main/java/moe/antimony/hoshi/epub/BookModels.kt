@@ -58,7 +58,16 @@ data class BookMetadata(
     @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
     @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
     val epubAuthorChecked: Boolean = false,
+    /** File name of a PDF book, which stays on this device. The key matches iOS. */
+    @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    val pdf: String? = null,
 ) {
+    val isPdf: Boolean get() = pdf != null
+
+    /** Known only through sync: neither book file is here. An archived EPUB also has no file. */
+    val isCloudPlaceholder: Boolean get() = epub == null && pdf == null
+
     val displayTitle: String
         get() = renamedTitle?.takeIf { it.isNotBlank() } ?: title.orEmpty()
 

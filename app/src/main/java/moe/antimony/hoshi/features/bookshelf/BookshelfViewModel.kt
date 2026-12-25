@@ -37,6 +37,7 @@ import moe.antimony.hoshi.epub.sortedBooks
 import moe.antimony.hoshi.epub.SavedShelfEdit
 import moe.antimony.hoshi.epub.BookEpubFile
 import moe.antimony.hoshi.epub.BookShelf
+import moe.antimony.hoshi.features.pdf.withBookErrorDetails
 import moe.antimony.hoshi.features.sync.isTransientDriveNetworkFailure
 import moe.antimony.hoshi.features.sync.StatisticsSyncMode
 import moe.antimony.hoshi.features.sync.SyncDirection
@@ -303,7 +304,7 @@ internal class BookshelfViewModel private constructor(
         if (openingBookId == entry.metadata.id) return
         openBookJob?.cancel()
         openingBookId = entry.metadata.id
-        val cloud = entry.metadata.epub == null
+        val cloud = entry.metadata.isCloudPlaceholder
         val download = if (cloud) download(entry) else null
         openBookJob = workScope.launch {
             _uiState.update { it.copy(errorMessage = null) }
@@ -495,7 +496,7 @@ internal class BookshelfViewModel private constructor(
                 // A write may have succeeded before a later step (e.g. target shelf validation) failed.
                 reloadAfterImport = true
                 if (imports.size == 1) throw error
-                failed += UiText.Literal(import.failureDisplayName()).withErrorDetails(error)
+                failed += UiText.Literal(import.failureDisplayName()).withBookErrorDetails(error)
             }
         }
         if (failed.isNotEmpty()) {
@@ -1516,7 +1517,7 @@ internal class BookshelfViewModel private constructor(
                 } catch (error: CancellationException) {
                     throw error
                 } catch (error: Throwable) {
-                    _uiState.update { it.copy(errorMessage = errorPrefix.withErrorDetails(error)) }
+                    _uiState.update { it.copy(errorMessage = errorPrefix.withBookErrorDetails(error)) }
                 } finally {
                     _uiState.update { it.copy(blockingProgressMessage = null) }
                     onComplete()

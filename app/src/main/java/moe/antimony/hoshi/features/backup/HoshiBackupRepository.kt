@@ -361,6 +361,12 @@ class HoshiBackupRepository @Inject constructor(
             ?.takeIf { it != metadata.stringValue("epub") }
             ?.let { updated["epub"] = JsonPrimitive(it) }
 
+        metadata.stringValue("pdf")
+            ?.let { resolveRestoredPathComponent(it, actualFileNames)
+                ?: resolveRestoredPathComponent(it.fitUtf8PathComponent(MAX_PATH_COMPONENT_UTF8_BYTES), actualFileNames) }
+            ?.takeIf { it != metadata.stringValue("pdf") }
+            ?.let { updated["pdf"] = JsonPrimitive(it) }
+
         metadata.stringValue("cover")
             ?.let { recorded ->
                 val prefix = "Books/$STATISTICS_ARCHIVE_DIRECTORY/"

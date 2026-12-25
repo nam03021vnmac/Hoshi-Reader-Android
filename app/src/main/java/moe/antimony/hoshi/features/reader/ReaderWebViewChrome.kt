@@ -35,12 +35,14 @@ import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.Toc
 import androidx.compose.material.icons.outlined.Timer
 import androidx.compose.material.icons.rounded.FormatSize
+import androidx.compose.material.icons.rounded.Crop
 import androidx.compose.material.icons.rounded.MoreHoriz
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Replay
 import androidx.compose.material.icons.rounded.Timer
+import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material3.FloatingActionButtonMenu
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.Icon
@@ -474,6 +476,8 @@ internal fun BoxScope.ReaderBottomChrome(
     onSasayaki: (() -> Unit)?,
     modifier: Modifier = Modifier,
     onTts: (() -> Unit)? = null,
+    /** Set for a PDF, whose menu has its own settings behind [onReadingSettings]. */
+    onPdfCover: (() -> Unit)? = null,
     metrics: ReaderBottomChromeMetrics,
     visible: Boolean = true,
     pageSheet: ReaderPageSheet? = null,
@@ -558,7 +562,7 @@ internal fun BoxScope.ReaderBottomChrome(
         visible = showFabs, expanded = showFabs && menuExpanded, onToggle = onMenu, eInkMode = settings.eInkMode,
         bottomRowClearance = controlsHeight - buttonSize,
         onGoTo = onGoTo, onDisplaySettings = onDisplaySettings, onReadingSettings = onReadingSettings,
-        onStatistics = onStatistics, onSasayaki = onSasayaki, onTts = onTts,
+        onStatistics = onStatistics, onSasayaki = onSasayaki, onTts = onTts, onPdfCover = onPdfCover,
         modifier = Modifier.align(Alignment.BottomEnd)
             .statusBarsPadding()
             .windowInsetsPadding(safeArea)
@@ -763,6 +767,7 @@ private fun ReaderFabMenu(
     onStatistics: (() -> Unit)?,
     onSasayaki: (() -> Unit)?,
     onTts: (() -> Unit)?,
+    onPdfCover: (() -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
     var dismissedBySelection by remember { mutableStateOf(false) }
@@ -789,6 +794,7 @@ private fun ReaderFabMenu(
             if (!expanded && dismissedBySelection) return@FloatingActionButtonMenu
             readerBottomMenuVisualOrder(
                 showStatistics = onStatistics != null, showSasayaki = onSasayaki != null, showTts = onTts != null,
+                isPdf = onPdfCover != null,
             ).forEach { destination ->
                 val (label, action) = when (destination) {
                     ReaderMenuDestination.Display -> R.string.settings_display to onDisplaySettings
@@ -797,6 +803,8 @@ private fun ReaderFabMenu(
                     ReaderMenuDestination.Statistics -> R.string.reader_statistics to onStatistics
                     ReaderMenuDestination.Sasayaki -> R.string.sasayaki_title to onSasayaki
                     ReaderMenuDestination.Tts -> R.string.tts_title to onTts
+                    ReaderMenuDestination.PdfSettings -> R.string.pdf_settings to onReadingSettings
+                    ReaderMenuDestination.PdfCover -> R.string.pdf_choose_cover to onPdfCover
                 }
                 if (action != null) {
                     HoshiFabMenuItem(label, readerBottomMenuIcon(destination), expanded) {
@@ -819,6 +827,8 @@ internal fun readerBottomMenuIcon(destination: ReaderMenuDestination): ImageVect
         ReaderMenuDestination.Statistics -> HoshiIcons.Statistics
         ReaderMenuDestination.Tts -> HoshiIcons.TextToSpeech
         ReaderMenuDestination.Sasayaki -> HoshiIcons.Audiobook
+        ReaderMenuDestination.PdfSettings -> Icons.Rounded.Tune
+        ReaderMenuDestination.PdfCover -> Icons.Rounded.Crop
     }
 
 @Composable
