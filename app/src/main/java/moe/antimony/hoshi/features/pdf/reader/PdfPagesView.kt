@@ -365,7 +365,8 @@ internal class PdfPagesView(
             return true
         }
 
-        override fun onSingleTapConfirmed(event: MotionEvent): Boolean {
+        // Doesn't wait for a second tap, which takes back what the first one opened
+        override fun onSingleTapUp(event: MotionEvent): Boolean {
             if (!suppressTap) listener?.onTap(pageTap(event.x, event.y), event.y)
             return true
         }
