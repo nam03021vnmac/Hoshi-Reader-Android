@@ -15,6 +15,10 @@
                 selection.scanDelimiters.includes(char) ||
                 (window.scanNonJapaneseText === false && !isCodePointJapanese?.(char.codePointAt(0)));
         },
+
+        selectionStartForHit(hit, selection) {
+            return selection.findSpacedWordStart(hit);
+        },
     };
 
     window.hoshiSelectionLanguagePolicies = {

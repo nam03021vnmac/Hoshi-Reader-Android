@@ -164,8 +164,11 @@ Names without an extension are searchable types, not necessarily filenames.
   `ContentLanguageProfile` supports `ja`, `en`, `zh` and `ko`; Chinese region/script
   tags resolve to the single `zh` profile. Content language controls dictionary
   sessions, input locale, typography and shared selection policies independently
-  of the app UI language. Chinese and Korean scan from the tapped codepoint,
-  while English rewinds to the word start. The legacy `scanNonJapaneseText` key
+  of the app UI language. Japanese, Chinese and Korean text scans from the tapped
+  codepoint, while English rewinds to the word start. In the other profiles,
+  `findSpacedWordStart` rewinds only inside words of space-separated scripts,
+  such as English words in Japanese text. Numbers without letters and
+  full-width forms scan from the tapped codepoint. The legacy `scanNonJapaneseText` key
   controls scanning outside the current Japanese/Chinese/Korean character ranges;
   explicit dictionary searches remain unrestricted. Reader and popup asset loaders
   must supply the same language policy, including externally loaded iframe scripts.

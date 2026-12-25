@@ -168,6 +168,52 @@ class ContentLanguageSelectionWebViewTest {
         }
     }
 
+    @Test fun tappedSpacedWordsStartAtTheirFirstLetterOutsideEnglish() {
+        val context = instrumentation.targetContext
+        val reader = ReaderWebAssets.load(context)
+        val popup = LookupPopupAssets.load(context)
+        lateinit var web: WebView
+        compose.setContent {
+            AndroidView(modifier = Modifier.fillMaxSize(), factory = { viewContext ->
+                WebView(viewContext).apply { settings.javaScriptEnabled = true; web = this }
+            })
+        }
+        compose.waitForIdle()
+        try {
+            for (profile in ContentLanguageProfile.Supported.filter { it != ContentLanguageProfile.English }) {
+                load(web, """<html lang="${profile.htmlLang}"><body style="font:24px sans-serif"><script>
+                    window.scanNonJapaneseText = true;
+                    ${reader.selectionSupportJs(profile)}
+                    ${reader.selectionJs}
+                    window.hoshiSelection.configure({language: '${profile.id}'});
+                    window.hoshiSelection.postTextSelected = () => {};
+                    </script><p>彼は<b>re</b>a<i id="reading">ding</i>中</p><p>say ‘<span id="dont">don’t</span> go</p>
+                    <p>one<br><span id="break">two</span></p><p id="kana">食べました</p><p id="date">12月</p></body></html>""", popup)
+                val result = evaluate(web, """
+                    (() => {
+                        const pick = (id, offset) => {
+                            const range = document.createRange();
+                            const node = document.getElementById(id).firstChild;
+                            range.setStart(node, offset); range.setEnd(node, offset + 1);
+                            const rect = range.getBoundingClientRect();
+                            hoshiSelection.clearSelection();
+                            return hoshiSelection.selectText(rect.x + rect.width / 2, rect.y + rect.height / 2, 16);
+                        };
+                        return {reading: pick('reading', 2), dont: pick('dont', 4), br: pick('break', 1),
+                            kana: pick('kana', 2), date: pick('date', 1)};
+                    })()
+                """)
+                assertEquals(profile.id, "reading中", result.getString("reading"))
+                assertEquals(profile.id, "don’t", result.getString("dont"))
+                assertEquals(profile.id, "two", result.getString("br"))
+                assertEquals(profile.id, "ました", result.getString("kana"))
+                assertEquals(profile.id, "2月", result.getString("date"))
+            }
+        } finally {
+            compose.runOnIdle { (web.parent as? android.view.ViewGroup)?.removeView(web); web.destroy() }
+        }
+    }
+
     private fun load(web: WebView, html: String, popup: LookupPopupAssets, readyFrameId: String = "fixture-popup") {
         val loaded = CountDownLatch(1)
         instrumentation.runOnMainSync {

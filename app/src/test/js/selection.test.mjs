@@ -1219,3 +1219,70 @@ test('whole-book lookup uses the tapped section for source offset, scan and sent
     assert.equal(payload.chapterIndex, 3);
     assert.equal(payload.normalizedOffset, 1);
 });
+
+function inlineFixture(children, tapped, offset, language = 'ja') {
+    const fixture = loadSelection('');
+    const { document, selection, window } = fixture;
+    const link = (parent, nodes) => nodes.forEach((node, index) => {
+        node.parentNode = node.parentElement = parent;
+        node.previousSibling = nodes[index - 1] ?? null;
+    });
+    link(document.body, children);
+    children.filter((node) => node.children).forEach((node) => link(node, node.children));
+    const texts = children.flatMap((node) => node.children ?? [node]).filter((node) => node.nodeType === 3);
+    document.createTreeWalker = () => treeWalker(texts);
+    document.pointElement = hitElement([]);
+    window.getComputedStyle = (node) => ({ display: node.display ?? 'inline', float: node.float ?? 'none' });
+    window.scanNonJapaneseText = true;
+    selection.configure({ language });
+    selection.postTextSelected = () => {};
+    selection.clearSelection = () => {};
+    selection.getCharacterAtPoint = () => ({ node: tapped, offset });
+    return selection.selectText(1, 1, 80);
+}
+const text = (textContent) => ({ nodeType: 3, textContent });
+const inline = (localName, children = [], style = {}) => ({
+    nodeType: 1, localName, children, lastChild: children.at(-1) ?? null, closest: () => null, ...style,
+});
+
+for (const language of ['ja', 'zh', 'ko']) {
+    test(`${language} starts at the beginning of a tapped spaced word`, () => {
+        for (const [source, offset, expected] of [
+            ['彼はreading中', 5, 'reading中'],
+            ["I don't know", 6, "don't"],
+            ['I don’t know', 5, 'don’t'],
+            ["say 'word' now", 6, "word'"],
+            ['say ‘word now', 6, 'word'],
+            ['über naïve', 8, 'naïve'],
+            ['слово', 3, 'слово'],
+            ['the MP3 file', 6, 'MP3'],
+        ]) {
+            assert.equal(scanTextFromOffset(source, offset, { language }, true), expected, source);
+        }
+    });
+
+    test(`${language} keeps the tapped character in CJK text and plain numbers`, () => {
+        for (const [source, offset, expected] of [
+            ['食べました', 2, 'ました'],
+            ['学习汉语', 2, '汉语'],
+            ['읽었어요', 2, '어요'],
+            ['スーパー', 1, 'ーパー'],
+            ['Tシャツ', 1, 'シャツ'],
+            ['ＡＢＣ', 1, 'ＢＣ'],
+            ['12月', 1, '2月'],
+            ['ภาษาไทย', 3, 'ษาไทย'.slice(1)],
+        ]) {
+            assert.equal(scanTextFromOffset(source, offset, { language }, true), expected, source);
+        }
+    });
+}
+
+test('a tapped word continues across inline markup but not line breaks, blocks or annotations', () => {
+    const word = text('ading');
+    assert.equal(inlineFixture([text('a '), inline('b', [text('re')]), word], word, 2), 'reading');
+    assert.equal(inlineFixture([inline('span', [text('re')], { display: 'block', float: 'left' }), word], word, 2), 'reading');
+    assert.equal(inlineFixture([text('one'), inline('br'), word], word, 2), 'ading');
+    assert.equal(inlineFixture([inline('div', [text('one')], { display: 'block' }), word], word, 2), 'ading');
+    const annotation = { ...inline('rt', []), closest: () => ({}) };
+    assert.equal(inlineFixture([inline('ruby', [text('漢'), annotation]), word], word, 2), 'ading');
+});

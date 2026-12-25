@@ -279,6 +279,87 @@ window.hoshiSelection = {
         return { node: hit.node, offset };
     },
 
+    // Letters of scripts that separate words with spaces. Full-width forms belong to CJK text.
+    isSpacedWordLetter(char) {
+        return !!char && /^[\p{L}\p{M}]$/u.test(char) &&
+            !/^[\p{scx=Han}\p{scx=Hiragana}\p{scx=Katakana}\p{scx=Hangul}\p{scx=Bopomofo}\p{scx=Yi}\p{scx=Thai}\p{scx=Lao}\p{scx=Khmer}\p{scx=Myanmar}\p{scx=Tibetan}\uff00-\uffef]$/u.test(char);
+    },
+
+    isSpacedWordChar(char) {
+        return this.isSpacedWordLetter(char) ||
+            (!!char && /^\p{Nd}$/u.test(char) && !/^[\uff00-\uffef]$/.test(char));
+    },
+
+    /** The preceding character of the same line, across inline markup but not annotations. */
+    previousCharacter(position, root) {
+        let { node, offset } = position;
+        while (offset <= 0) {
+            node = this.previousInlineText(node, root);
+            if (!node) return null;
+            offset = node.textContent.length;
+        }
+        const start = this.previousCodePointStartOffset(node.textContent, offset);
+        return { node, offset: start, char: this.codePointAt(node.textContent, start) };
+    },
+
+    previousInlineText(node, root) {
+        const breaksLine = el => {
+            if (['br', 'img', 'svg'].includes(el.localName)) return true;
+            const style = window.getComputedStyle(el);
+            // A floated drop cap computes to a block but still starts the word.
+            return !/^(inline|ruby|contents)/.test(style.display) && !/^(left|right)$/.test(style.float);
+        };
+        let current = node;
+        while (current && current !== root) {
+            let previous = current.previousSibling;
+            if (!previous) {
+                current = current.parentNode;
+                if (!current || current === root || breaksLine(current)) return null;
+                continue;
+            }
+            while (previous.nodeType !== Node.TEXT_NODE && previous.lastChild && !this.isFurigana(previous)) {
+                if (breaksLine(previous)) return null;
+                previous = previous.lastChild;
+            }
+            if (previous.nodeType === Node.TEXT_NODE) {
+                if (previous.textContent) return previous;
+            } else if (previous.localName && !this.isFurigana(previous) && breaksLine(previous)) {
+                return null;
+            }
+            current = previous;
+        }
+        return null;
+    },
+
+    /**
+     * Rewinds a hit inside a spaced word (an English word in Japanese text) to its first character.
+     * CJK text and numbers on their own keep the tapped character. An apostrophe counts only
+     * between word characters, so an opening quote stays outside.
+     */
+    findSpacedWordStart(hit) {
+        const isApostrophe = char => char === "'" || char === '\u2019';
+        const text = hit.node.textContent;
+        const char = String.fromCodePoint(text.codePointAt(hit.offset));
+        const onApostrophe = isApostrophe(char) &&
+            this.isSpacedWordChar(this.codePointAt(text, this.nextCodePointOffset(text, hit.offset)));
+        if (!onApostrophe && !this.isSpacedWordChar(char)) return hit;
+
+        const root = this.findParagraph(hit.node) || document.body;
+        let hasLetter = this.isSpacedWordLetter(char);
+        let start = hit;
+        let previous = this.previousCharacter(hit, root);
+        while (previous) {
+            if (isApostrophe(previous.char) && !(onApostrophe && start === hit)) {
+                previous = this.previousCharacter(previous, root);
+            }
+            if (!previous || !this.isSpacedWordChar(previous.char)) break;
+            hasLetter ||= this.isSpacedWordLetter(previous.char);
+            start = previous;
+            previous = this.previousCharacter(previous, root);
+        }
+        return hasLetter ? { node: start.node, offset: start.offset } : hit;
+    },
+
     codePointStartOffset(text, offset) {
         if (offset > 0 &&
             offset < text.length &&
