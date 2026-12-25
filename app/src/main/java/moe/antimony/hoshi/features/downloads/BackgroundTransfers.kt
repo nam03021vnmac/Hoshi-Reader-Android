@@ -46,10 +46,12 @@ import javax.inject.Provider
 import javax.inject.Singleton
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -105,7 +107,22 @@ internal class BackgroundTransfers @Inject constructor(
 
     private val slots = works.keys.associateWith { Slot() }
 
+    private val stopped = StoppedQueues(
+        waiting = { if (hasTransferJobs) slots.keys.filterTo(mutableSetOf(), ::hasPendingJob) else emptySet() },
+        isRunning = { slots.getValue(it).running },
+        start = { start(it) },
+    )
+
     fun work(key: String): TransferWork? = works[key]?.get()
+
+    /**
+     * Collect while the app is visible, the only time these jobs may be scheduled. A job that the
+     * system stopped can stay ready without being started, or, on phones that freeze a locked app,
+     * be dropped. WorkManager starts its work again by itself.
+     */
+    suspend fun startStoppedAgain() = stopped.startAgain()
+
+    fun onStopped(key: String) = stopped.add(key)
 
     /** Call from a visible screen after adding items; a queue that already runs is asked to look again. */
     @MainThread
@@ -138,7 +155,7 @@ internal class BackgroundTransfers @Inject constructor(
     suspend fun isScheduled(key: String): Boolean = when {
         slots.getValue(key).running -> true
         Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE ->
-            jobScheduler().getPendingJob(jobId(key)) != null
+            hasPendingJob(key)
         else -> workManager.get().getWorkInfosForUniqueWorkFlow(key).first().any { !it.state.isFinished }
     }
 
@@ -217,6 +234,11 @@ internal class BackgroundTransfers @Inject constructor(
         return jobScheduler().schedule(job) == JobScheduler.RESULT_SUCCESS
     }
 
+    private val hasTransferJobs get() = Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE
+
+    @RequiresApi(Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
+    private fun hasPendingJob(key: String) = jobScheduler().getPendingJob(jobId(key)) != null
+
     // Its own namespace keeps these ids apart from WorkManager's.
     @RequiresApi(Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
     private fun jobScheduler(): JobScheduler =
@@ -234,6 +256,33 @@ internal class BackgroundTransfers @Inject constructor(
         private fun anyNetwork(): NetworkRequest = NetworkRequest.Builder()
             .removeCapability(NetworkCapabilities.NET_CAPABILITY_NOT_VPN)
             .build()
+    }
+}
+
+/** The queues to start again once the app is visible. All calls on one thread. */
+internal class StoppedQueues(
+    /** Queues with a job that the system hasn't started, or not started again. */
+    private val waiting: () -> Set<String>,
+    private val isRunning: (String) -> Boolean,
+    private val start: (String) -> Unit,
+) {
+    private val keys = MutableStateFlow(emptySet<String>())
+
+    fun add(key: String) = keys.update { it + key }
+
+    suspend fun startAgain() {
+        keys.update { it + waiting() }
+        keys.collect { found ->
+            if (found.isEmpty()) return@collect
+            // The system may be about to start the job itself.
+            delay(DelayMillis)
+            found.filterNot(isRunning).forEach(start)
+            keys.update { it - found }
+        }
+    }
+
+    companion object {
+        const val DelayMillis = 1_000L
     }
 }
 
@@ -261,7 +310,12 @@ internal class TransferJobService : JobService() {
     }
 
     override fun onStopJob(params: JobParameters): Boolean {
-        running.remove(params.jobId)?.cancel()
+        val stopped = running.remove(params.jobId) ?: return true
+        val key = params.extras.getString(BackgroundTransfers.TransferKey)
+        scope.launch {
+            stopped.cancelAndJoin()
+            if (key != null && params.stopReason != JobParameters.STOP_REASON_USER) transfers.onStopped(key)
+        }
         return true
     }
 }
