@@ -1,5 +1,12 @@
 package moe.antimony.hoshi.features.calibre
 
+import java.io.File
+import java.io.IOException
+import java.util.zip.ZipException
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.runBlocking
+import moe.antimony.hoshi.epub.BookEntry
+import moe.antimony.hoshi.features.bookshelf.EpubFileImporter
 import moe.antimony.hoshi.features.calibre.CalibreFormat.Epub
 import moe.antimony.hoshi.features.calibre.CalibreFormat.Pdf
 import org.junit.Assert.assertEquals
@@ -131,6 +138,22 @@ class CalibreRulesTest {
         assertFalse(title.descending)
         assertTrue(title.picked(CalibreSort.Title).descending)
         assertTrue(title.picked(CalibreSort.Size).descending)
+    }
+
+    @Test
+    fun onlyABrokenEpubIsFetchedAgain(): Unit = runBlocking {
+        val request = CalibreImportRequest(folder.newFile("a.epub"), Epub, "T", null, "T", null)
+        fun importer(answer: () -> BookEntry?) = CalibreEpubImporter(
+            object : EpubFileImporter {
+                override suspend fun importEpubFile(file: File, folder: String, title: String, author: String?, targetShelf: String?) = answer()
+            },
+        )
+        assertEquals(CalibreImportOutcome.Existing("T"), importer { null }.import(request))
+        for (broken in listOf(ZipException("zip"), IllegalArgumentException("no spine"))) {
+            assertEquals(broken, expect<CalibreException.UnusableFile> { importer { throw broken }.import(request) }.cause)
+        }
+        assertFalse(expect<IOException> { importer { throw IOException("disk full") }.import(request) } is CalibreException)
+        assertEquals("stop", expect<CancellationException> { importer { throw CancellationException("stop") }.import(request) }.message)
     }
 
     private fun place(books: List<CalibreLocalBook>, format: CalibreFormat, title: String = "Tale", previous: String? = null) =

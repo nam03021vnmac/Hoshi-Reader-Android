@@ -1647,7 +1647,6 @@
     <string name="calibre_search_books" comment="Calibre: book search field.">Search books</string>
     <string name="calibre_search_series" comment="Calibre: series search field.">Search series</string>
     <string name="calibre_supported_only" comment="Calibre: supported formats filter.">PDF and EPUB only</string>
-    <string name="calibre_language" comment="Calibre: language filter and label.">Language</string>
     <string name="calibre_sort_published" comment="Calibre: sort by publication date.">Published</string>
     <string name="calibre_sort_modified" comment="Calibre: sort by modification date.">Modified</string>
     <string name="calibre_empty_search" comment="Calibre: no books for search and filters.">No books match.</string>

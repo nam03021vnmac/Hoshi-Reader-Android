@@ -1573,7 +1573,6 @@
     <string name="calibre_search_books" comment="Calibre: book search field.">搜索书籍</string>
     <string name="calibre_search_series" comment="Calibre: series search field.">搜索系列</string>
     <string name="calibre_supported_only" comment="Calibre: supported formats filter.">仅 PDF 和 EPUB</string>
-    <string name="calibre_language" comment="Calibre: language filter and label.">语言</string>
     <string name="calibre_sort_published" comment="Calibre: sort by publication date.">出版日期</string>
     <string name="calibre_sort_modified" comment="Calibre: sort by modification date.">修改日期</string>
     <string name="calibre_empty_search" comment="Calibre: no books for search and filters.">没有匹配的书籍。</string>

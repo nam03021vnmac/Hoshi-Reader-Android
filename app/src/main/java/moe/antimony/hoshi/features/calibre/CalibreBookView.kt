@@ -159,7 +159,7 @@ private fun Details(book: CalibreBook, onOpenSeries: (String) -> Unit) {
     val locale = LocalConfiguration.current.locales[0]
     val values = listOfNotNull(
         book.languages.map { Locale.forLanguageTag(it).getDisplayLanguage(locale).ifEmpty { it } }
-            .takeIf { it.isNotEmpty() }?.let { R.string.calibre_language to it.joinToString() },
+            .takeIf { it.isNotEmpty() }?.let { R.string.settings_language to it.joinToString() },
         book.tags.takeIf { it.isNotEmpty() }?.let { R.string.abs_filter_tag to it.joinToString() },
         book.publisher?.let { R.string.abs_filter_publisher to it },
         book.published?.let { R.string.calibre_sort_published to it.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale)) },

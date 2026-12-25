@@ -318,9 +318,11 @@ class CalibreDownloadManagerTest {
         library.add(CalibreLocalBook("Book 1", "id", setOf(Epub), CalibreLink("http://h", "L", 9, "other", "epub", null, 0.0)))
         library.linkFailure = IOException("killed")
         val settings = connected()
-        val first = manager(settings = settings)
+        val host = Host()
+        val first = manager(host = host, settings = settings)
         first.enqueue(listOf(CalibreRequest(book, Epub)))
         first.await("uuid-1", CalibreJobState.Failed)
+        host.finish()
         library.linkFailure = null
 
         val revived = manager(settings = settings)
@@ -431,6 +433,8 @@ class CalibreDownloadManagerTest {
         }
 
         override suspend fun isScheduled() = scheduled
+
+        suspend fun finish() = job!!.join()
 
         suspend fun stop() = withContext(scope!!.coroutineContext.minusKey(Job)) { job!!.cancelAndJoin() }
     }

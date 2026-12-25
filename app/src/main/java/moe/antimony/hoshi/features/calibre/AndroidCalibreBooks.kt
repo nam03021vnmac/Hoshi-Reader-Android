@@ -73,7 +73,8 @@ internal class AndroidCalibreBooks @Inject constructor(
         )
     }
 
-    override fun freeSpace(): Long = filesDir.usableSpace
+    // The same measure as FileTransfer's own check.
+    override fun freeSpace(): Long = filesDir.let(File::getUsableSpace)
 
     override suspend fun saveLink(folder: String, link: CalibreLink) {
         withContext(io) {

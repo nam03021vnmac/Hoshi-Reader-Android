@@ -45,8 +45,15 @@ internal annotation class CalibreFormatKey(val value: CalibreFormat)
 
 internal class CalibreEpubImporter @Inject constructor(private val importer: EpubFileImporter) : CalibreBookImporter {
     override suspend fun import(request: CalibreImportRequest): CalibreImportOutcome {
-        val book = importer.importEpubFile(request.file, request.folderName, request.title, request.author, request.shelf)
-            ?: return CalibreImportOutcome.Existing(request.folderName)
+        val book = try {
+            importer.importEpubFile(request.file, request.folderName, request.title, request.author, request.shelf)
+        } catch (error: CancellationException) {
+            throw error
+        } catch (error: Exception) {
+            // Storage problems pass; a book that can't be parsed has to be fetched again.
+            if (error is IOException && error !is ZipException) throw error
+            throw CalibreException.UnusableFile(UiText.Resource(R.string.calibre_error_unreadable), error)
+        } ?: return CalibreImportOutcome.Existing(request.folderName)
         return CalibreImportOutcome.Imported(book.root.name)
     }
 }

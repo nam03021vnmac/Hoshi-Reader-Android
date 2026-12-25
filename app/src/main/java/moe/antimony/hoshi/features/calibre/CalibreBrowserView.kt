@@ -127,7 +127,8 @@ private fun Controls(
     onFilter: (FilterSheet) -> Unit,
 ) = Column(Modifier.padding(horizontal = SettingsPageMargin)) {
     val focus = LocalFocusManager.current
-    val books = rememberTextFieldState(model.query.value)
+    val query by model.query.collectAsStateWithLifecycle()
+    val books = rememberTextFieldState(query)
     val series = rememberTextFieldState()
     HoshiTabRow(
         labels = listOf(stringResource(R.string.abs_tab_library), stringResource(R.string.bookshelf_section_series)),
@@ -170,7 +171,7 @@ private fun Controls(
             label = { Text(stringResource(R.string.calibre_supported_only)) },
         )
         ValueChip(R.string.abs_filter_tag, browser.tag, { onFilter(FilterSheet.Tag) }) { model.change { it.copy(tag = null) } }
-        ValueChip(R.string.calibre_language, browser.language, { onFilter(FilterSheet.Language) }) { model.change { it.copy(language = null) } }
+        ValueChip(R.string.settings_language, browser.language, { onFilter(FilterSheet.Language) }) { model.change { it.copy(language = null) } }
     }
 }
 
@@ -322,7 +323,7 @@ private fun ValueSheet(kind: FilterSheet, browser: CalibreBrowserSettings, model
     val values by model.filters.collectAsStateWithLifecycle()
     val (label, options, current) = when (kind) {
         FilterSheet.Tag -> Triple(R.string.abs_filter_tag, values.tags, browser.tag)
-        FilterSheet.Language -> Triple(R.string.calibre_language, values.languages, browser.language)
+        FilterSheet.Language -> Triple(R.string.settings_language, values.languages, browser.language)
     }
     fun select(value: String?) {
         model.change { if (kind == FilterSheet.Tag) it.copy(tag = value) else it.copy(language = value) }
