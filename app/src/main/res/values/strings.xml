@@ -1468,4 +1468,5 @@
     <string name="reader_count_words" comment="Reader progress count unit">Words</string>
     <string name="reader_count_pages" comment="Reader progress count unit">Pages</string>
     <string name="reader_page_measurement_failed">Could not calculate reader pages</string>
+    <string name="downloads_channel" comment="Notification channel for file downloads.">Downloads</string>
 </resources>

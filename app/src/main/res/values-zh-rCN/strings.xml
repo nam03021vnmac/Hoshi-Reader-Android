@@ -1395,4 +1395,5 @@
     <string name="reader_count_words" comment="Reader progress count unit">词</string>
     <string name="reader_count_pages" comment="Reader progress count unit">页</string>
     <string name="reader_page_measurement_failed">无法计算阅读页数</string>
+    <string name="downloads_channel" comment="Notification channel for file downloads.">下载</string>
 </resources>
