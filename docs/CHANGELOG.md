@@ -13,6 +13,10 @@ Release notes for v1.4.0 and earlier are in [CHANGELOG_ARCHIVE.md](CHANGELOG_ARC
 
 - When reading in Japanese, Chinese or Korean, tapping inside a word from a language written with spaces, such as English, looks it up from its first letter.
 
+### Fixed
+
+- With a Japanese, Chinese or Korean dictionary profile, looking up “The” or “READING” now finds “the” and “reading”.
+
 ## [v1.6.0] - 2026-12-21
 
 ### Added

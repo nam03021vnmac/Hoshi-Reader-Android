@@ -697,6 +697,8 @@ Validation guidance and failure injection methods are in
   Manual ZIP imports replace the installed directory matching the detected type
   and title in place, retaining its directory name for profile bindings.
 - `DictionaryLookupQueryService` atomically replaces the active native session.
+  Native English lookup folds case. For the other languages the service also
+  looks up lowercase and capitalised variants, reporting matches as written.
   Lookup clients call `DictionaryRepository.ensureLookupQueryReady` off Main
   to reuse the session for the active profile and dictionary language.
   Changes to dictionary files, enabled dictionaries or their order refresh the

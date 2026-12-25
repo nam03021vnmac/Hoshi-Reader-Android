@@ -67,6 +67,76 @@ class DictionaryLookupQueryServiceTest {
     }
 
     @Test
+    fun capitalisedTextFindsLowercaseAndCapitalisedHeadwords() {
+        val service = caseSensitiveService("the", "reading", "read", "Reading", "R")
+
+        assertEquals(listOf("The" to "the"), service.matches("The"))
+        assertEquals(listOf("READING" to "reading", "READING" to "Reading", "READ" to "read", "R" to "R"),
+            service.matches("READING"))
+        assertEquals(listOf("READING" to "reading"), service.matches("READING", maxResults = 1))
+        assertEquals(listOf("reading" to "reading", "read" to "read"), service.matches("reading"))
+    }
+
+    @Test
+    fun caseVariantsKeepWrittenResultsFirstAndPreferLongerMatches() {
+        val service = caseSensitiveService("Polish", "polish", "Polish off", "polish off")
+
+        assertEquals(
+            listOf("Polish off" to "Polish off", "Polish off" to "polish off", "Polish" to "Polish", "Polish" to "polish"),
+            service.matches("Polish off."),
+        )
+        val short = lookupResult("P", "word")
+        val long = lookupResult("polish", "word")
+        val merged = mergeCaseVariantResults("Polish", listOf(short), listOf(listOf(long), listOf(short)), 16)
+        assertEquals(listOf("Polish"), merged.map { it.matched })
+    }
+
+    @Test
+    fun caseVariantsOnlyFoldScannedLettersAndKeepSupplementaryCharacters() {
+        assertEquals(listOf("the"), lookupCaseVariants("The", 16))
+        assertEquals(listOf("reading", "Reading"), lookupCaseVariants("READING", 16))
+        assertEquals(emptyList<String>(), lookupCaseVariants("猫が好き", 16))
+        assertEquals(emptyList<String>(), lookupCaseVariants("猫がDVDを", 2))
+        assertEquals(emptyList<String>(), lookupCaseVariants("", 16))
+        assertEquals(listOf("𠮟t"), lookupCaseVariants("𠮟T", 16))
+        val result = mergeCaseVariantResults("𠮟Tだ", emptyList(), listOf(listOf(lookupResult("𠮟t", "𠮟t"))), 16)
+        assertEquals("𠮟T", result.single().matched)
+    }
+
+    @Test
+    fun englishSessionsUseNativeCaseFoldingOnly() {
+        val bridge = CaseSensitiveBridge(listOf("the"))
+        val service = DictionaryLookupQueryService(bridge)
+        service.rebuild(emptyList(), emptyList(), emptyList(), dictionaryLanguageId = "en")
+        service.lookup("The")
+        assertEquals(listOf("The"), bridge.lookups)
+        service.rebuild(emptyList(), emptyList(), emptyList(), dictionaryLanguageId = "ja")
+        service.lookup("The")
+        assertEquals(listOf("The", "The", "the"), bridge.lookups)
+    }
+
+    private fun caseSensitiveService(vararg headwords: String) =
+        DictionaryLookupQueryService(CaseSensitiveBridge(headwords.toList())).apply {
+            rebuild(emptyList(), emptyList(), emptyList())
+        }
+
+    private fun DictionaryLookupQueryService.matches(text: String, maxResults: Int = 16) =
+        lookup(text, maxResults).map { it.matched to it.term.expression }
+
+    /** Exact prefix matching, like the native Japanese, Chinese and Korean sessions. */
+    private class CaseSensitiveBridge(private val headwords: List<String>) : DictionaryNativeBridge {
+        val lookups = mutableListOf<String>()
+
+        override fun importDictionary(zipPath: String, outputDir: String, lowRam: Boolean) = error("Not used")
+
+        override fun lookup(session: Long, text: String, maxResults: Int, scanLength: Int, options: de.manhhao.hoshi.LookupOptions): List<LookupResult> {
+            lookups += text
+            return headwords.filter(text::startsWith).sortedByDescending { it.length }.take(maxResults)
+                .map { lookupResult(it, it) }
+        }
+    }
+
+    @Test
     fun rebuildForwardsEnabledPathsByDictionaryTypeToNativeBridge() {
         val bridge = RecordingDictionaryNativeBridge()
         val service = DictionaryLookupQueryService(bridge)
@@ -316,3 +386,9 @@ class DictionaryLookupQueryServiceTest {
         override fun getMediaFile(session: Long, dictionary: String, path: String): ByteArray? = null
     }
 }
+
+private fun lookupResult(matched: String, expression: String) = LookupResult(
+    matched = matched,
+    term = TermResult(expression, "", "", emptyArray(), emptyArray(), emptyArray()),
+    traceCandidates = emptyArray(),
+)
