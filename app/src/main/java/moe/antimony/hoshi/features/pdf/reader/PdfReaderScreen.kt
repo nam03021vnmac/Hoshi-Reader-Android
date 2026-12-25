@@ -8,10 +8,12 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.MaterialTheme
@@ -115,8 +117,6 @@ import moe.antimony.hoshi.features.reader.readerTopChromeInfoHeight
 import moe.antimony.hoshi.features.reader.readerTopChromeMetrics
 import moe.antimony.hoshi.features.reader.readerTopCutoutPadding
 import moe.antimony.hoshi.features.reader.readerTopInfoOverlayPaddingDp
-import moe.antimony.hoshi.features.reader.readerTopSafeProgressPadding
-import moe.antimony.hoshi.features.reader.readerTopSafeProgressText
 import moe.antimony.hoshi.features.reader.rememberReaderLookupPopupFrame
 import moe.antimony.hoshi.features.reader.rememberStableStatusBarPadding
 import moe.antimony.hoshi.features.reader.usesDarkInterface
@@ -535,18 +535,17 @@ private fun PdfReader(
     val cutout = readerTopCutoutPadding()
     val chromeLayout = readerChromeLayout(chrome, chromeSettings, progressDisplay)
     val topPadding = readerTopInfoOverlayPaddingDp(maxOf(statusBar, cutout).value.roundToInt(), focusMode = false, settings).dp
-    val topProgressPadding = readerTopSafeProgressPadding(topMetrics, statusBar, cutout)
     val visibility = readerChromeVisibility(
         focusMode, hasStatisticsToggle = settings.showStatisticsToggle, hasSasayakiToggle = false, hasBackJump = false, hasForwardJump = false,
     )
-    // Progress that's always shown gets its own room, the page would be behind it otherwise
-    val reservedTop = if (readerTopSafeProgressText(chrome, chromeSettings, showTopInfo = false, progressDisplay).isNotBlank()) topProgressPadding + 20.dp else 0.dp
+    // Progress at the bottom gets its own room. At the top it only shows with the controls, so that the page has the whole height
     val reservedBottom =
         if (readerBottomSafeProgressText(chrome, chromeSettings, focusMode = true, progressDisplay).isNotBlank()) bottomMetrics.bottomSafeAreaDp.dp else 0.dp
 
     Box(modifier.background(background)) {
         BoxWithConstraints(
-            Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.displayCutout).padding(top = (reservedTop - cutout).coerceAtLeast(0.dp), bottom = reservedBottom),
+            Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom))
+                .padding(bottom = reservedBottom),
         ) {
             val themedPopups = remember(popups, darkMode, settings.eInkMode, audioSettings, settings.popupScale) {
                 popups.withLookupPopupVisualOptions(darkMode, settings.eInkMode, audioSettings, settings.popupScale)
@@ -598,7 +597,7 @@ private fun PdfReader(
             }
             ReaderTopInfo(
                 state = chrome,
-                settings = chromeSettings,
+                settings = if (focusMode) chromeSettings.copy(alwaysShowProgress = false) else chromeSettings,
                 progressDisplay = progressDisplay,
                 colors = colors,
                 onStatisticsToggle = if (settings.showStatisticsToggle) ::toggleTracking else null,
@@ -609,7 +608,6 @@ private fun PdfReader(
                 sasayakiPlaying = false,
                 visibility = visibility,
                 metrics = topMetrics,
-                safeProgressOffset = topProgressPadding - if (focusMode) 0.dp else topPadding,
                 modifier = Modifier.align(Alignment.TopCenter).padding(top = if (focusMode) 0.dp else topPadding).padding(horizontal = 15.dp),
             )
             if (focusMode && reservedBottom > 0.dp) ReaderBottomSafeProgress(
@@ -675,7 +673,7 @@ private fun PdfReader(
             isUpscalingPage = session.upscaling.isBusy,
             onStopWholeBook = session.ocr::stopWholeBook,
             modifier = Modifier.align(Alignment.TopCenter).padding(
-                top = 12.dp + if (focusMode) maxOf(cutout, reservedTop) else topPadding + readerTopChromeInfoHeight(chromeSettings.showTitle, readerShowsProgressInTopInfo(chromeSettings)),
+                top = 12.dp + if (focusMode) cutout else topPadding + readerTopChromeInfoHeight(chromeSettings.showTitle, readerShowsProgressInTopInfo(chromeSettings)),
             ),
         )
         coverNotice?.let { notice ->
